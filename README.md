@@ -16,6 +16,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 - **Cover letter generator**: a tailored cover letter from your resume + job description
 - **Skill gap roadmap**: the skills you are missing for a target role, with time estimates, learning steps and free resources
 - **History**: past analyses and roadmaps are saved in your browser, with a chart of how your ATS score improves
+- **Optional accounts**: sign up or log in with email and password or with Google (Supabase Auth). Every tool still works without an account
 - Clean, modern web interface
 - Fast responses powered by Groq's free cloud LLM API
 
@@ -26,6 +27,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 | Frontend  | Next.js, React                 |
 | Backend   | Python, FastAPI                |
 | AI        | LangChain + Groq API           |
+| Accounts  | Supabase Auth (optional)       |
 
 ## Project Structure
 
@@ -161,6 +163,18 @@ The backend includes `backend/api/index.py` and `backend/vercel.json`, so it can
 
 4. Deploy. The frontend will call `${NEXT_PUBLIC_API_URL}/analyze`.
 5. Update `ALLOWED_ORIGINS` on your Render backend to include your new Vercel URL.
+
+### Accounts (optional, Supabase)
+
+Sign up and log in are off until these steps are done; the site works normally without them.
+
+1. Create a free project at [Supabase](https://supabase.com).
+2. In **Project Settings → API**, copy the **Project URL** and the **anon public** key. Add them to the frontend's Vercel project as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`, then redeploy. Never use the `service_role` key in the frontend.
+3. In **Authentication → URL Configuration**, set **Site URL** to your frontend URL and add these **Redirect URLs** (plus the same with `http://localhost:3000` for local development):
+   - `https://your-app.vercel.app/auth/callback`
+   - `https://your-app.vercel.app/reset-password`
+4. **Google login:** in Google Cloud Console create an OAuth client (type "Web application") with the authorized redirect URI `https://<your-project>.supabase.co/auth/v1/callback`. Then in Supabase **Authentication → Providers → Google**, turn it on and paste the client ID and secret.
+5. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
 
 **Notes:**
 - Keep secrets out of version control. The repo already ignores `.env` and related files. See `backend/.env.example` and `frontend/.env.example`.

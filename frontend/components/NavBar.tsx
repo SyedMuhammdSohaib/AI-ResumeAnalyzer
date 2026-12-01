@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { TOOLS } from "@/lib/tools";
+import { displayName, useAuth } from "./AuthContext";
 
 const SECTIONS = [
   {
@@ -89,7 +90,13 @@ export default function NavBar() {
                   onClick={() => toggle(section.title as string)}
                 >
                   {section.title}
-                  <svg className="chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <svg
+                    className="chevron"
+                    viewBox="0 0 16 16"
+                    width="14"
+                    height="14"
+                    aria-hidden="true"
+                  >
                     <path
                       d="M6 4l4 4-4 4"
                       fill="none"
@@ -117,7 +124,44 @@ export default function NavBar() {
             </div>
           );
         })}
+        <AccountBox />
       </nav>
     </>
+  );
+}
+
+function AccountBox() {
+  const { enabled, loading, user, signOut } = useAuth();
+  if (!enabled || loading) return null;
+
+  if (!user) {
+    return (
+      <div className="account-box">
+        <Link href="/signup" className="primary account-button">
+          Sign up
+        </Link>
+        <Link href="/login" className="secondary account-button">
+          Log in
+        </Link>
+      </div>
+    );
+  }
+
+  const name = displayName(user);
+  return (
+    <div className="account-box">
+      <div className="account-user">
+        <span className="avatar" aria-hidden="true">
+          {name.charAt(0).toUpperCase()}
+        </span>
+        <div className="account-text">
+          <strong>{name}</strong>
+          {user.email && user.email !== name && <span className="muted">{user.email}</span>}
+        </div>
+      </div>
+      <button type="button" className="ghost account-logout" onClick={signOut}>
+        Log out
+      </button>
+    </div>
   );
 }
