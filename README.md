@@ -119,6 +119,8 @@ python test_analyze.py
 | POST   | `/analyze`      | Form: `file` (PDF or DOCX), optional `job_description`, `language` |
 | POST   | `/rewrite`      | JSON: `{ "text": "...", "job_description": "..." }` → 3 rewrites  |
 | POST   | `/improve`      | Form: `file` (PDF or DOCX), optional `job_description` → weak lines + fixes |
+| POST   | `/improved-cv/markdown` | Form: same as `/improved-cv` → `{ "markdown": "..." }` (the AI-written CV, without a file) |
+| POST   | `/render-cv`    | JSON: `{ "markdown": "...", "format": "docx" \| "pdf" }` → file, no AI call |
 | POST   | `/improved-cv`  | Form: `file` (PDF or DOCX), optional `job_description`, `rewrites`, `format` (`docx` or `pdf`) → file |
 | POST   | `/cover-letter` | Form: `file` (PDF or DOCX), `job_description` → cover letter text |
 | POST   | `/skill-roadmap` | Form: `file` (PDF or DOCX), optional `job_description`, `target_role`, `language` → learning roadmap |
@@ -131,7 +133,7 @@ The backend includes `backend/api/index.py` and `backend/vercel.json`, so it can
 
 1. In [Vercel](https://vercel.com), click **Add New → Project** and import this repository.
 2. Set **Root Directory** to `backend` and **Framework Preset** to **Other**.
-3. Add environment variables: `GROQ_API_KEY`, `GROQ_MODEL` and `ALLOWED_ORIGINS` (see the table below).
+3. Add environment variables: `GROQ_API_KEY`, `GROQ_MODEL`, `ALLOWED_ORIGINS` and optionally `GROQ_FALLBACK_MODEL` (see the table below).
 4. Deploy, then open `https://<your-backend>.vercel.app/health`. It should return `{"status":"ok"}`.
 
 ### Backend (Render, alternative)
@@ -147,6 +149,7 @@ The backend includes `backend/api/index.py` and `backend/vercel.json`, so it can
    | --- | --- | --- |
    | `GROQ_API_KEY` | Your Groq API key | `gsk_...` |
    | `GROQ_MODEL` | LLM model to use | `openai/gpt-oss-120b` (or `llama-3.3-70b-versatile`) |
+   | `GROQ_FALLBACK_MODEL` | Optional. Backup model used when `GROQ_MODEL` hits its free rate limit | `llama-3.3-70b-versatile` |
    | `ALLOWED_ORIGINS` | Comma-separated list of allowed frontend origins (CORS) | `https://your-app.vercel.app,http://localhost:3000` |
 
 4. Deploy the service. Your backend URL will be something like `https://your-backend.onrender.com`.
@@ -175,6 +178,8 @@ Sign up and log in are off until these steps are done; the site works normally w
    - `https://your-app.vercel.app/reset-password`
 4. **Google login:** in Google Cloud Console create an OAuth client (type "Web application") with the authorized redirect URI `https://<your-project>.supabase.co/auth/v1/callback`. Then in Supabase **Authentication → Providers → Google**, turn it on and paste the client ID and secret.
 5. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
+
+**Staying on Groq's free tier:** free limits are counted per model, per minute and per day. Set `GROQ_FALLBACK_MODEL` to a second model so requests switch to it when the main one is limited. When both are limited, the app shows how long to wait. Auto-Improve asks the AI for the improved CV once and builds both the .docx and the PDF from it.
 
 **Notes:**
 - Keep secrets out of version control. The repo already ignores `.env` and related files. See `backend/.env.example` and `frontend/.env.example`.

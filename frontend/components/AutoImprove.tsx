@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { postApi, postApiBlob, saveBlob } from "@/lib/api";
-import type { ImprovedLine, ImproveResult } from "@/lib/types";
+import type { ImprovedCvText, ImprovedLine, ImproveResult } from "@/lib/types";
 import CopyButton from "./CopyButton";
 import { useResume } from "./ResumeContext";
 
@@ -21,6 +21,8 @@ export default function AutoImprove() {
   const [error, setError] = useState<string | null>(null);
   const [lines, setLines] = useState<ImprovedLine[]>([]);
   const [building, setBuilding] = useState<CvFormat | null>(null);
+  // The AI-written CV, reused for both downloads while its inputs stay the same.
+  const [cv, setCv] = useState<{ key: string; markdown: string } | null>(null);
 
   function resumeForm(): FormData {
     const form = new FormData();
@@ -43,16 +45,32 @@ export default function AutoImprove() {
     }
   }
 
+  async function improvedMarkdown(): Promise<string> {
+    if (!file) throw new Error("Upload your resume first.");
+    const key = JSON.stringify([
+      file.name,
+      file.size,
+      file.lastModified,
+      jobDescription.trim(),
+      lines,
+    ]);
+    if (cv?.key === key) return cv.markdown;
+    const form = resumeForm();
+    // Reuse the rewrites already shown so the new CV matches them.
+    if (lines.length) form.append("rewrites", JSON.stringify(lines));
+    const { markdown } = await postApi<ImprovedCvText>("/improved-cv/markdown", form);
+    setCv({ key, markdown });
+    return markdown;
+  }
+
   async function downloadCv(format: CvFormat) {
     if (!file || building) return;
     setBuilding(format);
     setError(null);
     try {
-      const form = resumeForm();
-      // Reuse the rewrites already shown so the new CV matches them.
-      if (lines.length) form.append("rewrites", JSON.stringify(lines));
-      form.append("format", format);
-      saveBlob(await postApiBlob("/improved-cv", form), `improved-resume.${format}`);
+      // The AI writes the CV once; each format is then rendered without another AI call.
+      const markdown = await improvedMarkdown();
+      saveBlob(await postApiBlob("/render-cv", { markdown, format }), `improved-resume.${format}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {

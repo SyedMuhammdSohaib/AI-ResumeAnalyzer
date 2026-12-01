@@ -68,3 +68,15 @@ class SkillRoadmap(BaseModel):
     current_skills: list[str]
     gaps: list[SkillGap]
     total_time: str
+
+
+CvFormat = Literal["docx", "pdf"]
+
+
+class ImprovedCvText(BaseModel):
+    markdown: str
+
+
+class RenderCvRequest(BaseModel):
+    markdown: str = Field(min_length=1, max_length=30000)
+    format: CvFormat = "docx"
