@@ -1,4 +1,6 @@
 import asyncio
+import logging
+import math
 import re
 
 import groq
@@ -7,7 +9,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
 
-from ..config import GROQ_API_KEY, GROQ_MODEL
+from ..config import GROQ_API_KEY, GROQ_FALLBACK_MODEL, GROQ_MODEL
 from ..schemas import (
     CoverLetter,
     ImprovedLine,
@@ -19,6 +21,8 @@ from ..schemas import (
 )
 
 AI_TIMEOUT_SECONDS = 90
+
+logger = logging.getLogger("resume-analyzer")
 
 SYSTEM_PROMPT = """You are an expert resume reviewer and ATS (Applicant Tracking System) specialist.
 Analyze the resume provided by the user with strict, honest, actionable feedback.
@@ -208,12 +212,20 @@ ROADMAP_LANGUAGES: dict[str, str] = {
 }
 
 
-def _llm(temperature: float = 0) -> ChatGroq:
+def _models() -> list[str]:
+    """GROQ_MODEL first, then GROQ_FALLBACK_MODEL if one is set."""
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not set. Add it to backend/.env")
     if not GROQ_MODEL:
         raise RuntimeError("GROQ_MODEL is not set. Add it to backend/.env")
-    return ChatGroq(api_key=GROQ_API_KEY, model=GROQ_MODEL, temperature=temperature)
+    if GROQ_FALLBACK_MODEL and GROQ_FALLBACK_MODEL != GROQ_MODEL:
+        return [GROQ_MODEL, GROQ_FALLBACK_MODEL]
+    return [GROQ_MODEL]
+
+
+def _llm(model: str, temperature: float) -> ChatGroq:
+    # One retry only: on a rate limit, switching to the fallback model beats waiting.
+    return ChatGroq(api_key=GROQ_API_KEY, model=model, temperature=temperature, max_retries=1)
 
 
 def _jd_section(job_description: str | None, heading: str) -> str:
@@ -245,7 +257,7 @@ def _groq_error_message(exc: Exception) -> AIServiceError | None:
             f"Your Groq account cannot use model '{GROQ_MODEL}'. Try another GROQ_MODEL.", 503
         )
     if isinstance(exc, groq.RateLimitError):
-        return AIServiceError("Groq rate limit reached. Wait a minute and try again.", 429)
+        return _rate_limit_error(exc)
     if isinstance(exc, (groq.APIConnectionError, groq.APITimeoutError)):
         return AIServiceError("Could not connect to Groq. Please try again.", 502)
     if isinstance(exc, groq.BadRequestError):
@@ -253,16 +265,53 @@ def _groq_error_message(exc: Exception) -> AIServiceError | None:
     return None
 
 
-async def _run(chain, inputs: dict):
-    try:
-        return await asyncio.wait_for(chain.ainvoke(inputs), timeout=AI_TIMEOUT_SECONDS)
-    except asyncio.TimeoutError as exc:
-        raise AIServiceError("AI request timed out. Please try again.", 504) from exc
-    except Exception as exc:
-        friendly = _groq_error_message(exc)
-        if friendly:
-            raise friendly from exc
-        raise RuntimeError(f"AI request failed: {type(exc).__name__}: {exc}") from exc
+_RETRY_IN = re.compile(r"try again in ((?:\d+(?:\.\d+)?[hms])+)", re.I)
+_DURATION_PART = re.compile(r"(\d+(?:\.\d+)?)([hms])")
+
+
+def _rate_limit_error(exc: Exception) -> AIServiceError:
+    """Explain a Groq rate limit, with the wait time Groq reports when it gives one."""
+    text = str(exc)
+    if "per day" in text.lower() or "(TPD)" in text or "(RPD)" in text:
+        message = "The free AI limit for today has been used up."
+    else:
+        message = "The free AI limit has been reached for the moment."
+    if match := _RETRY_IN.search(text):
+        seconds = sum(
+            float(value) * {"h": 3600, "m": 60, "s": 1}[unit]
+            for value, unit in _DURATION_PART.findall(match.group(1))
+        )
+        if seconds < 60:
+            message += f" Please try again in {max(1, math.ceil(seconds))} seconds."
+        else:
+            message += f" Please try again in {math.ceil(seconds / 60)} minutes."
+    else:
+        message += " Please wait a minute and try again."
+    return AIServiceError(message, 429)
+
+
+async def _run(build, inputs: dict, temperature: float = 0):
+    """Run the chain build(llm) makes, moving to GROQ_FALLBACK_MODEL on a rate limit."""
+    rate_limited: groq.RateLimitError | None = None
+    for model in _models():
+        try:
+            chain = build(_llm(model, temperature))
+            return await asyncio.wait_for(chain.ainvoke(inputs), timeout=AI_TIMEOUT_SECONDS)
+        except asyncio.TimeoutError as exc:
+            raise AIServiceError("AI request timed out. Please try again.", 504) from exc
+        except groq.RateLimitError as exc:
+            logger.warning("Groq model %s is rate limited", model)
+            rate_limited = rate_limited or exc
+        except Exception as exc:
+            if rate_limited:
+                # The fallback failed for another reason; the main model's limit is the real cause.
+                logger.warning("Fallback model %s failed: %s", model, exc)
+                break
+            friendly = _groq_error_message(exc)
+            if friendly:
+                raise friendly from exc
+            raise RuntimeError(f"AI request failed: {type(exc).__name__}: {exc}") from exc
+    raise _rate_limit_error(rate_limited) from rate_limited
 
 
 async def analyze_resume(
@@ -275,9 +324,8 @@ async def analyze_resume(
     prompt = ChatPromptTemplate.from_messages(
         [("system", SYSTEM_PROMPT), ("human", USER_PROMPT)]
     )
-    chain = prompt | _llm().with_structured_output(ResumeAnalysis)
     return await _run(
-        chain,
+        lambda llm: prompt | llm.with_structured_output(ResumeAnalysis),
         {
             "resume_text": resume_text,
             "jd_section": _jd_section(job_description, "Job Description (analyze fit against this)"),
@@ -291,13 +339,13 @@ async def rewrite_bullet(text: str, job_description: str | None) -> RewriteResul
         [("system", REWRITE_SYSTEM_PROMPT), ("human", REWRITE_USER_PROMPT)]
     )
     # Plain text output: more reliable than tool calling for such a small task.
-    chain = prompt | _llm(temperature=0.4) | StrOutputParser()
     output: str = await _run(
-        chain,
+        lambda llm: prompt | llm | StrOutputParser(),
         {
             "text": text.strip(),
             "jd_section": _jd_section(job_description, "Target job description"),
         },
+        temperature=0.4,
     )
     options = [_clean_line(line) for line in output.splitlines()]
     options = [line for line in options if line]
@@ -348,13 +396,13 @@ async def improve_resume(resume_text: str, job_description: str | None) -> Impro
         [("system", IMPROVE_SYSTEM_PROMPT), ("human", IMPROVE_USER_PROMPT)]
     )
     # Plain text output, like the rewriter: more reliable than tool calling.
-    chain = prompt | _llm(temperature=0.3) | StrOutputParser()
     output: str = await _run(
-        chain,
+        lambda llm: prompt | llm | StrOutputParser(),
         {
             "resume_text": resume_text,
             "jd_section": _jd_section(job_description, "Target job description"),
         },
+        temperature=0.3,
     )
     lines = _parse_improvements(output)
     if not lines:
@@ -374,14 +422,14 @@ async def write_improved_resume(
     prompt = ChatPromptTemplate.from_messages(
         [("system", IMPROVED_CV_SYSTEM_PROMPT), ("human", IMPROVED_CV_USER_PROMPT)]
     )
-    chain = prompt | _llm(temperature=0.3) | StrOutputParser()
     markdown: str = await _run(
-        chain,
+        lambda llm: prompt | llm | StrOutputParser(),
         {
             "resume_text": resume_text,
             "jd_section": _jd_section(job_description, "Target job description"),
             "rewrites_section": rewrites_section,
         },
+        temperature=0.3,
     )
     if "## " not in markdown:
         raise RuntimeError("AI returned a resume without sections.")
@@ -392,10 +440,10 @@ async def write_cover_letter(resume_text: str, job_description: str) -> CoverLet
     prompt = ChatPromptTemplate.from_messages(
         [("system", COVER_LETTER_SYSTEM_PROMPT), ("human", COVER_LETTER_USER_PROMPT)]
     )
-    chain = prompt | _llm(temperature=0.5) | StrOutputParser()
     letter: str = await _run(
-        chain,
+        lambda llm: prompt | llm | StrOutputParser(),
         {"resume_text": resume_text, "job_description": job_description.strip()},
+        temperature=0.5,
     )
     return CoverLetter(cover_letter=letter.strip())
 
@@ -417,12 +465,12 @@ async def build_skill_roadmap(
     prompt = ChatPromptTemplate.from_messages(
         [("system", ROADMAP_SYSTEM_PROMPT), ("human", ROADMAP_USER_PROMPT)]
     )
-    chain = prompt | _llm(temperature=0.2).with_structured_output(SkillRoadmap)
     return await _run(
-        chain,
+        lambda llm: prompt | llm.with_structured_output(SkillRoadmap),
         {
             "resume_text": resume_text,
             "target_section": target_section,
             "language": ROADMAP_LANGUAGES[language],
         },
+        temperature=0.2,
     )

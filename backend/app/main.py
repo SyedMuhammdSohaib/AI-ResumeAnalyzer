@@ -1,7 +1,6 @@
 import json
 import logging
 import os
-from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,9 +11,12 @@ from pydantic import TypeAdapter, ValidationError
 from .config import ALLOWED_ORIGINS, MAX_FILE_SIZE
 from .schemas import (
     CoverLetter,
+    CvFormat,
+    ImprovedCvText,
     ImprovedLine,
     ImproveResult,
     Language,
+    RenderCvRequest,
     ResumeAnalysis,
     RewriteRequest,
     RewriteResult,
@@ -132,34 +134,62 @@ CV_FORMATS = {
 _rewrites_adapter = TypeAdapter(list[ImprovedLine])
 
 
-@app.post("/improved-cv")
-async def improved_cv(
-    file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
-    job_description: str | None = Form(default=None, max_length=20000),
-    rewrites: str | None = Form(default=None, max_length=50000),
-    format: Literal["docx", "pdf"] = Form(default="docx"),
-) -> Response:
-    """Rewrite the whole resume with AI and return it as a Word (.docx) or PDF file."""
-    approved: list[ImprovedLine] = []
-    if rewrites:
-        try:
-            approved = _rewrites_adapter.validate_python(json.loads(rewrites))
-        except (ValueError, ValidationError):
-            raise HTTPException(status_code=422, detail="Invalid rewrites data.")
-
-    resume_text = await _read_resume(file)
-    logger.info("Building improved CV (%s) for: %s", format, file.filename)
+def _parse_rewrites(rewrites: str | None) -> list[ImprovedLine]:
+    if not rewrites:
+        return []
     try:
-        markdown = await write_improved_resume(resume_text, job_description, approved)
+        return _rewrites_adapter.validate_python(json.loads(rewrites))
+    except (ValueError, ValidationError):
+        raise HTTPException(status_code=422, detail="Invalid rewrites data.")
+
+
+async def _improved_markdown(
+    file: UploadFile, job_description: str | None, rewrites: str | None
+) -> str:
+    approved = _parse_rewrites(rewrites)
+    resume_text = await _read_resume(file)
+    logger.info("Writing improved CV for: %s", file.filename)
+    try:
+        return await write_improved_resume(resume_text, job_description, approved)
     except RuntimeError as exc:
         raise _ai_error(exc)
 
+
+def _cv_file(markdown: str, format: CvFormat) -> Response:
     build, media_type = CV_FORMATS[format]
     return Response(
         content=build(markdown),
         media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="improved-resume.{format}"'},
     )
+
+
+@app.post("/improved-cv")
+async def improved_cv(
+    file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
+    job_description: str | None = Form(default=None, max_length=20000),
+    rewrites: str | None = Form(default=None, max_length=50000),
+    format: CvFormat = Form(default="docx"),
+) -> Response:
+    """Rewrite the whole resume with AI and return it as a Word (.docx) or PDF file."""
+    return _cv_file(await _improved_markdown(file, job_description, rewrites), format)
+
+
+@app.post("/improved-cv/markdown", response_model=ImprovedCvText)
+async def improved_cv_markdown(
+    file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
+    job_description: str | None = Form(default=None, max_length=20000),
+    rewrites: str | None = Form(default=None, max_length=50000),
+) -> ImprovedCvText:
+    """Rewrite the whole resume with AI and return the text, so it can be rendered
+    as both .docx and PDF with /render-cv without calling the AI twice."""
+    return ImprovedCvText(markdown=await _improved_markdown(file, job_description, rewrites))
+
+
+@app.post("/render-cv")
+async def render_cv(request: RenderCvRequest) -> Response:
+    """Turn improved-CV markdown into a .docx or PDF file. No AI call."""
+    return _cv_file(request.markdown, request.format)
 
 
 @app.post("/cover-letter", response_model=CoverLetter)

@@ -16,6 +16,9 @@ def _clean(value: str | None) -> str | None:
 
 GROQ_API_KEY: str | None = _clean(os.getenv("GROQ_API_KEY"))
 GROQ_MODEL: str | None = _clean(os.getenv("GROQ_MODEL"))
+# Optional second model, used when GROQ_MODEL hits its rate limit. Groq counts free-tier
+# limits per model, so a fallback roughly doubles the free usage.
+GROQ_FALLBACK_MODEL: str | None = _clean(os.getenv("GROQ_FALLBACK_MODEL"))
 
 MAX_FILE_SIZE_MB = 5
 MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024

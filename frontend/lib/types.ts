@@ -42,6 +42,10 @@ export interface ImproveResult {
   lines: ImprovedLine[];
 }
 
+export interface ImprovedCvText {
+  markdown: string;
+}
+
 export interface SkillGap {
   skill: string;
   priority: "High" | "Medium" | "Low";
