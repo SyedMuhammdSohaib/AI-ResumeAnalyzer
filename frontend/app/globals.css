@@ -1187,3 +1187,26 @@ body {
   height: 1px;
   background: var(--border);
 }
+
+/* Privacy policy */
+.policy p {
+  margin: 0 0 12px;
+}
+
+.policy p:last-child,
+.policy ul:last-child {
+  margin-bottom: 0;
+}
+
+.policy ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+
+.policy li {
+  margin-bottom: 6px;
+}
+
+.policy a:not(.text-link) {
+  color: var(--accent-2);
+}

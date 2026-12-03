@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AuthProvider } from "@/components/AuthContext";
 import NavBar from "@/components/NavBar";
@@ -20,7 +21,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <NavBar />
             <div className="main-area">
               {children}
-              <footer className="footer">Powered by a FastAPI + Groq backend</footer>
+              <footer className="footer">
+                Powered by a FastAPI + Groq backend ·{" "}
+                <Link href="/privacy" className="text-link">
+                  Privacy Policy
+                </Link>
+              </footer>
             </div>
           </ResumeProvider>
         </AuthProvider>

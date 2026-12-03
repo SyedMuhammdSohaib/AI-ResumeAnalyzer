@@ -217,6 +217,12 @@ export function SignupForm() {
         )}
       </form>
       <p className="muted auth-switch">
+        By signing up you agree to our{" "}
+        <Link href="/privacy" className="text-link">
+          Privacy Policy
+        </Link>
+        .
+        <br />
         Already have an account?{" "}
         <Link href="/login" className="text-link">
           Log in
