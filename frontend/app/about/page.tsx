@@ -7,11 +7,7 @@ const STACK = [
   { layer: "Hosting", tech: "Vercel (frontend and backend)" },
 ];
 
-const ROADMAP = [
-  "Interview question generator",
-  "Download the analysis as a PDF report",
-  "User accounts, so history syncs across devices",
-];
+const ROADMAP = ["Interview question generator", "Download the analysis as a PDF report"];
 
 export default function AboutPage() {
   return (
@@ -21,18 +17,18 @@ export default function AboutPage() {
         <h1>About this project</h1>
         <p>
           AI Resume Analyzer helps job seekers see their resume the way recruiters and applicant
-          tracking systems (ATS) do, and then fix it. It started as a beginner-friendly MVP to
-          learn how to build a real AI product end to end.
+          tracking systems (ATS) do, and then fix it. It started as a beginner-friendly MVP to learn
+          how to build a real AI product end to end.
         </p>
       </header>
 
       <section className="card">
         <h2>Why it exists</h2>
         <p className="muted about-text">
-          Most resumes are filtered out by software before a person reads them. Generic advice
-          like &ldquo;add more keywords&rdquo; is hard to act on. This app gives specific
-          feedback on your own resume, shows exactly which lines are weak, rewrites them, and
-          explains the feedback in English, Roman Urdu, Urdu or Hindi.
+          Most resumes are filtered out by software before a person reads them. Generic advice like
+          &ldquo;add more keywords&rdquo; is hard to act on. This app gives specific feedback on
+          your own resume, shows exactly which lines are weak, rewrites them, and explains the
+          feedback in English, Roman Urdu, Urdu or Hindi.
         </p>
       </section>
 
@@ -47,9 +43,9 @@ export default function AboutPage() {
           ))}
         </div>
         <p className="muted about-text">
-          The backend extracts text from your PDF or Word file and sends it to the LLM with a carefully
-          written prompt. The app does not save your resume; it is only used to answer that
-          request.
+          The backend extracts text from your PDF or Word file and sends it to the LLM with a
+          carefully written prompt. The app does not save your resume; it is only used to answer
+          that request.
         </p>
       </section>
 
