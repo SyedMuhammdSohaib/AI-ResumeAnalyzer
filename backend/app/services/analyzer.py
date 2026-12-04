@@ -220,12 +220,13 @@ to be asked, with a strong sample answer for each.
 Rules:
 - target_role: the role the interview is for. Use the job description or the target role
   given by the user; if neither is given, pick the most natural next role for this resume.
-- questions: 8-10 questions, a mix of these categories:
+- questions: exactly {count} questions, a mix of these categories:
   - Technical: skills and tools the role needs, ideally ones on the resume.
   - Experience: about specific jobs or projects on the resume ("Tell me about ...").
   - Behavioral: teamwork, conflict, failure, learning ("Tell me about a time ...").
   - Situational: what the candidate would do in a realistic scenario for this role.
-  Include at least two Technical, two Experience and two Behavioral questions.
+  Spread the questions across the categories as evenly as the number allows; with 6 or
+  more questions, include at least two Technical, two Experience and two Behavioral.
 - For each question:
   - question: what the interviewer would actually say, one or two sentences.
   - category: one of Technical, Experience, Behavioral, Situational.
@@ -245,7 +246,9 @@ INTERVIEW_USER_PROMPT = """Resume:
 {resume_text}
 \"\"\"
 
-{target_section}Write the interview questions."""
+{target_section}Write exactly {count} interview questions."""
+
+MAX_INTERVIEW_QUESTIONS = 30
 
 
 def _models() -> list[str]:
@@ -518,6 +521,7 @@ async def write_interview_questions(
     job_description: str | None,
     target_role: str | None,
     language: Language = "English",
+    count: int = 10,
 ) -> InterviewPrep:
     prompt = ChatPromptTemplate.from_messages(
         [("system", INTERVIEW_SYSTEM_PROMPT), ("human", INTERVIEW_USER_PROMPT)]
@@ -529,9 +533,12 @@ async def write_interview_questions(
             "target_section": _target_section(job_description, target_role),
             # Same language descriptions as the roadmap.
             "language": ROADMAP_LANGUAGES[language],
+            "count": count,
         },
         temperature=0.3,
     )
     if not prep.questions:
         raise RuntimeError("AI returned no interview questions.")
+    # The model sometimes writes one or two extra; keep exactly what was asked for.
+    prep.questions = prep.questions[:count]
     return prep

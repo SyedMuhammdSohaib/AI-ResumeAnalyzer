@@ -15,7 +15,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 - **Bullet rewriter**: paste a weak resume line and get 3 stronger versions
 - **Cover letter generator**: a tailored cover letter from your resume + job description
 - **Skill gap roadmap**: the skills you are missing for a target role, with time estimates, learning steps and free resources
-- **Interview questions**: 8-10 likely questions for your target role (technical, experience, behavioral, situational), each with why it is asked, a sample answer built from your resume and a tip
+- **Interview questions**: as many likely questions as you ask for (1-30, default 10) for your target role (technical, experience, behavioral, situational), each with why it is asked, a sample answer built from your resume and a tip
 - **History**: past analyses and roadmaps with a chart of how your ATS score improves; saved in your browser, or in your account (on every device) when you log in
 - **Optional accounts**: sign up or log in with email and password or with Google (Supabase Auth). Every tool still works without an account
 - Clean, modern web interface
@@ -125,7 +125,7 @@ python test_analyze.py
 | POST   | `/improved-cv`  | Form: `file` (PDF or DOCX), optional `job_description`, `rewrites`, `format` (`docx` or `pdf`) → file |
 | POST   | `/cover-letter` | Form: `file` (PDF or DOCX), `job_description` → cover letter text |
 | POST   | `/skill-roadmap` | Form: `file` (PDF or DOCX), optional `job_description`, `target_role`, `language` → learning roadmap |
-| POST   | `/interview-questions` | Form: `file` (PDF or DOCX), optional `job_description`, `target_role`, `language` → interview questions with sample answers |
+| POST   | `/interview-questions` | Form: `file` (PDF or DOCX), optional `job_description`, `target_role`, `language`, `count` (1-30, default 10) → interview questions with sample answers |
 
 ## Deployment
 

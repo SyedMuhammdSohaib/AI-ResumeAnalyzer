@@ -24,6 +24,7 @@ from .schemas import (
     SkillRoadmap,
 )
 from .services.analyzer import (
+    MAX_INTERVIEW_QUESTIONS,
     AIServiceError,
     analyze_resume,
     build_skill_roadmap,
@@ -228,11 +229,14 @@ async def interview_questions(
     job_description: str | None = Form(default=None, max_length=20000),
     target_role: str | None = Form(default=None, max_length=200),
     language: Language = Form(default="English"),
+    count: int = Form(default=10, ge=1, le=MAX_INTERVIEW_QUESTIONS),
 ) -> InterviewPrep:
     resume_text = await _read_resume(file)
-    logger.info("Writing interview questions for: %s (%s)", file.filename, language)
+    logger.info("Writing %d interview questions for: %s (%s)", count, file.filename, language)
     try:
-        return await write_interview_questions(resume_text, job_description, target_role, language)
+        return await write_interview_questions(
+            resume_text, job_description, target_role, language, count
+        )
     except RuntimeError as exc:
         raise _ai_error(exc)
 

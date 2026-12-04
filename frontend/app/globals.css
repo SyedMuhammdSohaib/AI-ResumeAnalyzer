@@ -1231,6 +1231,10 @@ body {
 }
 
 /* Interview questions */
+.count-input {
+  max-width: 140px;
+}
+
 .interview-intro {
   margin: 0 0 14px;
 }
