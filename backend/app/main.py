@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import TypeAdapter, ValidationError
 
+from .admin import router as admin_router
 from .config import ALLOWED_ORIGINS, MAX_FILE_SIZE
 from .schemas import (
     CoverLetter,
@@ -51,6 +52,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(admin_router)
 
 # Vercel sets VERCEL=1; there, requests can arrive rewritten to the function path.
 if os.getenv("VERCEL"):

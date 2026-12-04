@@ -1,6 +1,6 @@
 "use client";
 
-import type { User } from "@supabase/supabase-js";
+import type { Session, User } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 
 import { supabase } from "@/lib/supabase";
@@ -11,23 +11,26 @@ type AuthState = {
   /** True until the saved session has been checked. */
   loading: boolean;
   user: User | null;
+  /** Token proving the login to our backend (admin API). */
+  accessToken: string | null;
   signOut: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const user = session?.user ?? null;
   const [loading, setLoading] = useState(supabase !== null);
 
   useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
+      setSession(data.session);
       setLoading(false);
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
       setLoading(false);
     });
     return () => data.subscription.unsubscribe();
@@ -38,7 +41,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ enabled: supabase !== null, loading, user, signOut }}>
+    <AuthContext.Provider
+      value={{
+        enabled: supabase !== null,
+        loading,
+        user,
+        accessToken: session?.access_token ?? null,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

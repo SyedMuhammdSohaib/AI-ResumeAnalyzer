@@ -20,6 +20,16 @@ GROQ_MODEL: str | None = _clean(os.getenv("GROQ_MODEL"))
 # limits per model, so a fallback roughly doubles the free usage.
 GROQ_FALLBACK_MODEL: str | None = _clean(os.getenv("GROQ_FALLBACK_MODEL"))
 
+# Admin dashboard (optional). The service role key reads every user's data, so it must
+# only ever be set on the backend, never in the frontend.
+SUPABASE_URL: str | None = (_clean(os.getenv("SUPABASE_URL")) or "").rstrip("/") or None
+SUPABASE_SERVICE_ROLE_KEY: str | None = _clean(os.getenv("SUPABASE_SERVICE_ROLE_KEY"))
+ADMIN_EMAILS: set[str] = {
+    email.strip().lower()
+    for email in os.getenv("ADMIN_EMAILS", "").split(",")
+    if email.strip()
+}
+
 MAX_FILE_SIZE_MB = 5
 MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024
 

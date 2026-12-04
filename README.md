@@ -28,7 +28,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 | Frontend  | Next.js, React                 |
 | Backend   | Python, FastAPI                |
 | AI        | LangChain + Groq API           |
-| Accounts  | Supabase Auth (optional)       |
+| Accounts  | Supabase Auth + Postgres (optional) |
 
 ## Project Structure
 
@@ -183,6 +183,20 @@ Sign up and log in are off until these steps are done; the site works normally w
 6. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
 
 **Staying on Groq's free tier:** free limits are counted per model, per minute and per day. Set `GROQ_FALLBACK_MODEL` to a second model so requests switch to it when the main one is limited. When both are limited, the app shows how long to wait. Auto-Improve asks the AI for the improved CV once and builds both the .docx and the PDF from it.
+
+### Admin dashboard (optional)
+
+`/admin` shows sign-up and usage numbers, a 30-day sign-up chart and a searchable user list, where an admin can view a user's saved history, block or unblock them, or delete their account (which also deletes their history). Admins can't block or delete their own account.
+
+Add these to the **backend** Vercel project and redeploy:
+
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` / secret key (Project Settings → API Keys). It can read and delete every user's data: backend only, never in the frontend or git. |
+| `ADMIN_EMAILS` | Comma-separated emails allowed to open `/admin` |
+
+Every admin request sends the user's login token; the backend checks it with Supabase and requires a confirmed email in `ADMIN_EMAILS`. Keep "Confirm email" on in Supabase so nobody can sign up with an admin's address. The "Admin dashboard" link appears in the sidebar only for admins.
 
 **Notes:**
 - Keep secrets out of version control. The repo already ignores `.env` and related files. See `backend/.env.example` and `frontend/.env.example`.
