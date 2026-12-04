@@ -5,12 +5,14 @@ import { useState } from "react";
 import { postApi } from "@/lib/api";
 import { addHistory } from "@/lib/history";
 import type { SkillRoadmap as Roadmap } from "@/lib/types";
+import { useAuth } from "./AuthContext";
 import LanguageSelect from "./LanguageSelect";
 import { useResume } from "./ResumeContext";
 import ResumeInput from "./ResumeInput";
 
 export default function SkillRoadmap() {
   const { file, jobDescription, language } = useResume();
+  const { user } = useAuth();
   const [targetRole, setTargetRole] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +31,7 @@ export default function SkillRoadmap() {
       form.append("language", language);
       const roadmap = await postApi<Roadmap>("/skill-roadmap", form);
       setResult(roadmap);
-      addHistory({ kind: "roadmap", fileName: file.name, result: roadmap });
+      void addHistory(user, { kind: "roadmap", fileName: file.name, result: roadmap });
     } catch (err) {
       setError((err as Error).message);
     } finally {

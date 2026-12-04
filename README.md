@@ -15,7 +15,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 - **Bullet rewriter**: paste a weak resume line and get 3 stronger versions
 - **Cover letter generator**: a tailored cover letter from your resume + job description
 - **Skill gap roadmap**: the skills you are missing for a target role, with time estimates, learning steps and free resources
-- **History**: past analyses and roadmaps are saved in your browser, with a chart of how your ATS score improves
+- **History**: past analyses and roadmaps with a chart of how your ATS score improves; saved in your browser, or in your account (on every device) when you log in
 - **Optional accounts**: sign up or log in with email and password or with Google (Supabase Auth). Every tool still works without an account
 - Clean, modern web interface
 - Fast responses powered by Groq's free cloud LLM API
@@ -177,7 +177,8 @@ Sign up and log in are off until these steps are done; the site works normally w
    - `https://your-app.vercel.app/auth/callback`
    - `https://your-app.vercel.app/reset-password`
 4. **Google login:** in Google Cloud Console create an OAuth client (type "Web application") with the authorized redirect URI `https://<your-project>.supabase.co/auth/v1/callback`. Then in Supabase **Authentication → Providers → Google**, turn it on and paste the client ID and secret.
-5. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
+5. **History on every device:** open **SQL Editor → New query**, paste the contents of [`supabase/history.sql`](supabase/history.sql) and click **Run**. It creates the `history` table with row-level security, so each user can only read and delete their own results. Until this runs, logged-in users' history is kept in their browser and the History page says the table is missing.
+6. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
 
 **Staying on Groq's free tier:** free limits are counted per model, per minute and per day. Set `GROQ_FALLBACK_MODEL` to a second model so requests switch to it when the main one is limited. When both are limited, the app shows how long to wait. Auto-Improve asks the AI for the improved CV once and builds both the .docx and the PDF from it.
 
@@ -190,7 +191,6 @@ Sign up and log in are off until these steps are done; the site works normally w
 
 - Interview question generator
 - Download the analysis as a PDF report
-- User accounts, so history syncs across devices
 
 ## Author
 

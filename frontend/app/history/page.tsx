@@ -7,8 +7,9 @@ export default function HistoryPage() {
         <span className="badge">History</span>
         <h1>Your history</h1>
         <p>
-          Every analysis and roadmap you run is saved here, so you can see how your resume
-          improves over time. It is stored only in this browser and never sent anywhere.
+          Every analysis and roadmap you run is saved here, so you can see how your resume improves
+          over time. Logged out, it stays in this browser; logged in, it is saved to your account
+          and shows on every device.
         </p>
       </header>
       <History />

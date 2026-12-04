@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "What AI Resume Analyzer collects, why, and how long it is kept.",
 };
 
-const LAST_UPDATED = "December 3, 2026";
+const LAST_UPDATED = "December 4, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
         <p>
           Last updated: {LAST_UPDATED}. This page explains what AI Resume Analyzer collects when you
           use it, why, and what happens to it. In short: your resume is used only to answer your
-          request and is not saved, and an account is optional.
+          request and the file is not saved, and an account is optional.
         </p>
       </header>
 
@@ -32,7 +32,10 @@ export default function PrivacyPage() {
           , the AI provider that writes the feedback. The answer is sent back to your browser.
         </p>
         <ul>
-          <li>We do not save your resume, its text or the results on our server.</li>
+          <li>
+            We do not save your resume file or its text. Results are kept only as described under
+            History below.
+          </li>
           <li>
             Our server logs only technical details such as the file name and the size of the text,
             to help fix problems. It does not log the contents of your resume.
@@ -44,13 +47,26 @@ export default function PrivacyPage() {
       <section className="card policy">
         <h2>History</h2>
         <p>
-          The History page stores your past analyses and roadmaps in your own browser (local
-          storage). This data never leaves your device and we cannot see it. You can delete it at
-          any time with &ldquo;Clear all&rdquo; on the{" "}
+          The History page keeps the results of your analyses and roadmaps: the file name, the
+          scores and the feedback text, which can quote parts of your resume. It does not keep the
+          resume file itself.
+        </p>
+        <ul>
+          <li>
+            <strong>Logged out:</strong> history is stored only in your own browser (local storage).
+            It never leaves your device and we cannot see it.
+          </li>
+          <li>
+            <strong>Logged in:</strong> history is saved to your account in Supabase so you see it
+            on every device. Only you can read it; database rules block every other account.
+          </li>
+        </ul>
+        <p>
+          You can delete single results or everything with &ldquo;Clear all&rdquo; on the{" "}
           <Link href="/history" className="text-link">
             History
           </Link>{" "}
-          page or by clearing your browser&rsquo;s site data.
+          page. Deleting your account also deletes its history.
         </p>
       </section>
 
@@ -98,7 +114,7 @@ export default function PrivacyPage() {
         <h2>Your choices</h2>
         <ul>
           <li>Use the tools without an account, and nothing about you is stored by us.</li>
-          <li>Clear your History at any time from the History page.</li>
+          <li>Delete single results or all of your history from the History page.</li>
           <li>
             To delete your account and its data, contact us through the{" "}
             <Link href="/contact" className="text-link">

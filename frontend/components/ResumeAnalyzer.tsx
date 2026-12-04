@@ -5,6 +5,7 @@ import { useState } from "react";
 import { postApi } from "@/lib/api";
 import { addHistory } from "@/lib/history";
 import type { ResumeAnalysis } from "@/lib/types";
+import { useAuth } from "./AuthContext";
 import LanguageSelect from "./LanguageSelect";
 import { useResume } from "./ResumeContext";
 import ResumeInput from "./ResumeInput";
@@ -19,6 +20,7 @@ const SECTION_LABELS: Record<keyof ResumeAnalysis["section_scores"], string> = {
 
 export default function ResumeAnalyzer() {
   const { file, jobDescription, language } = useResume();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ResumeAnalysis | null>(null);
@@ -35,7 +37,7 @@ export default function ResumeAnalyzer() {
       form.append("language", language);
       const analysis = await postApi<ResumeAnalysis>("/analyze", form);
       setResult(analysis);
-      addHistory({ kind: "analysis", fileName: file.name, result: analysis });
+      void addHistory(user, { kind: "analysis", fileName: file.name, result: analysis });
     } catch (err) {
       setError((err as Error).message);
     } finally {

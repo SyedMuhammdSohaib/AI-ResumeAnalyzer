@@ -3,7 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { clearHistory, loadHistory, removeHistory, type HistoryEntry } from "@/lib/history";
+import {
+  clearHistory,
+  loadHistory,
+  loadLocalHistory,
+  moveLocalHistoryToAccount,
+  removeHistory,
+  usesAccount,
+  type HistoryEntry,
+} from "@/lib/history";
+import { useAuth } from "./AuthContext";
 import { Results } from "./ResumeAnalyzer";
 import { RoadmapResult } from "./SkillRoadmap";
 
@@ -20,25 +29,128 @@ function formatDate(iso: string): string {
 }
 
 export default function History() {
+  const { enabled, loading: authLoading, user } = useAuth();
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [localCount, setLocalCount] = useState(0);
+  const [moving, setMoving] = useState(false);
+  const inAccount = usesAccount(user);
+  const userId = user?.id ?? null;
 
-  // localStorage only exists in the browser, so read it after mounting.
-  useEffect(() => setEntries(loadHistory()), []);
+  // Reload when the login state is known or changes. localStorage only exists in the
+  // browser, so this runs after mounting.
+  useEffect(() => {
+    if (authLoading) return;
+    let cancelled = false;
+    setEntries(null);
+    setError(null);
+    loadHistory(user).then(
+      (list) => !cancelled && setEntries(list),
+      (err: Error) => {
+        if (cancelled) return;
+        setError(`Could not load your account history. ${err.message}`);
+        setEntries([]);
+      },
+    );
+    setLocalCount(usesAccount(user) ? loadLocalHistory().length : 0);
+    return () => {
+      cancelled = true;
+    };
+    // Keyed on the user id: the user object is replaced on every token refresh.
+  }, [authLoading, userId]);
 
-  if (entries === null) return null;
+  async function remove(id: string) {
+    try {
+      await removeHistory(user, id);
+      setEntries((prev) => prev?.filter((entry) => entry.id !== id) ?? null);
+    } catch (err) {
+      setError(`Could not delete it. ${(err as Error).message}`);
+    }
+  }
+
+  async function clearAll() {
+    const question = inAccount
+      ? "Delete all saved results from your account? This removes them on every device."
+      : "Delete all saved results from this browser?";
+    if (!window.confirm(question)) return;
+    try {
+      await clearHistory(user);
+      setEntries([]);
+    } catch (err) {
+      setError(`Could not delete your history. ${(err as Error).message}`);
+    }
+  }
+
+  async function moveToAccount() {
+    if (!user || moving) return;
+    setMoving(true);
+    setError(null);
+    try {
+      await moveLocalHistoryToAccount(user);
+      setLocalCount(0);
+      setEntries(await loadHistory(user));
+    } catch (err) {
+      setError(`Could not move your history. ${(err as Error).message}`);
+    } finally {
+      setMoving(false);
+    }
+  }
+
+  if (authLoading || entries === null) return null;
+
+  const notes = (
+    <>
+      <p className="muted storage-note">
+        {inAccount ? (
+          <>
+            Saved to your account, so you see the same history on every device you log in on.
+          </>
+        ) : enabled ? (
+          <>
+            Saved in this browser only.{" "}
+            <Link href="/login" className="text-link">
+              Log in
+            </Link>{" "}
+            to keep your history on every device.
+          </>
+        ) : (
+          <>Saved in this browser only.</>
+        )}
+      </p>
+      {localCount > 0 && (
+        <section className="card move-banner">
+          <p>
+            You have {localCount} {localCount === 1 ? "result" : "results"} saved in this browser
+            from before you logged in.
+          </p>
+          <button type="button" className="primary" onClick={moveToAccount} disabled={moving}>
+            {moving ? "Moving…" : "Move to my account"}
+          </button>
+        </section>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
 
   if (entries.length === 0) {
     return (
-      <section className="card empty-state">
-        <h2>No history yet</h2>
-        <p className="muted">
-          Results from the <Link href="/analyze" className="text-link">Analyzer</Link> and the{" "}
-          <Link href="/skill-roadmap" className="text-link">Skill Roadmap</Link> are saved here
-          automatically, so you can see how your resume improves over time.
-        </p>
-      </section>
+      <div className="history">
+        {notes}
+        <section className="card empty-state">
+          <h2>No history yet</h2>
+          <p className="muted">
+            Results from the <Link href="/analyze" className="text-link">Analyzer</Link> and the{" "}
+            <Link href="/skill-roadmap" className="text-link">Skill Roadmap</Link> are saved here
+            automatically, so you can see how your resume improves over time.
+          </p>
+        </section>
+      </div>
     );
   }
 
@@ -53,18 +165,9 @@ export default function History() {
 
   const visible = filter === "all" ? entries : entries.filter((e) => e.kind === filter);
 
-  function remove(id: string) {
-    setEntries(removeHistory(id));
-  }
-
-  function clearAll() {
-    if (!window.confirm("Delete all saved results from this browser?")) return;
-    clearHistory();
-    setEntries([]);
-  }
-
   return (
     <div className="history">
+      {notes}
       {analyses.length > 1 && <ScoreTrend analyses={analyses.slice(-10)} />}
 
       <div className="history-toolbar">
