@@ -47,9 +47,9 @@ export default function PrivacyPage() {
       <section className="card policy">
         <h2>History</h2>
         <p>
-          The History page keeps the results of your analyses and roadmaps: the file name, the
-          scores and the feedback text, which can quote parts of your resume. It does not keep the
-          resume file itself.
+          The History page keeps the results of your analyses, roadmaps and interview questions: the
+          file name, the scores and the feedback text, which can quote parts of your resume. It does
+          not keep the resume file itself.
         </p>
         <ul>
           <li>

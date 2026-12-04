@@ -62,3 +62,16 @@ export interface SkillRoadmap {
   gaps: SkillGap[];
   total_time: string;
 }
+
+export interface InterviewQuestion {
+  question: string;
+  category: "Technical" | "Behavioral" | "Experience" | "Situational";
+  why: string;
+  sample_answer: string;
+  tip: string;
+}
+
+export interface InterviewPrep {
+  target_role: string;
+  questions: InterviewQuestion[];
+}

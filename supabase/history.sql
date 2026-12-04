@@ -5,7 +5,7 @@
 create table if not exists public.history (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  kind text not null check (kind in ('analysis', 'roadmap')),
+  kind text not null,
   file_name text not null check (char_length(file_name) <= 300),
   result jsonb not null,
   created_at timestamptz not null default now()
@@ -13,6 +13,12 @@ create table if not exists public.history (
 
 create index if not exists history_user_created_idx
   on public.history (user_id, created_at desc);
+
+-- The kinds of result the app saves. Re-created so that running this script again also
+-- updates a table made by an older version of it.
+alter table public.history drop constraint if exists history_kind_check;
+alter table public.history add constraint history_kind_check
+  check (kind in ('analysis', 'roadmap', 'interview'));
 
 -- Newer Supabase projects do not grant table access to API roles automatically.
 -- Logged-in users get exactly what the app needs; logged-out (anon) users get nothing.

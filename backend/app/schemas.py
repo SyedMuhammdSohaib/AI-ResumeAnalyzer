@@ -80,3 +80,16 @@ class ImprovedCvText(BaseModel):
 class RenderCvRequest(BaseModel):
     markdown: str = Field(min_length=1, max_length=30000)
     format: CvFormat = "docx"
+
+
+class InterviewQuestion(BaseModel):
+    question: str
+    category: Literal["Technical", "Behavioral", "Experience", "Situational"]
+    why: str
+    sample_answer: str
+    tip: str
+
+
+class InterviewPrep(BaseModel):
+    target_role: str
+    questions: list[InterviewQuestion]

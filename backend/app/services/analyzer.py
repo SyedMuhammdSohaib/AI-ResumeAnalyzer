@@ -14,6 +14,7 @@ from ..schemas import (
     CoverLetter,
     ImprovedLine,
     ImproveResult,
+    InterviewPrep,
     Language,
     ResumeAnalysis,
     RewriteResult,
@@ -210,6 +211,41 @@ ROADMAP_LANGUAGES: dict[str, str] = {
     "Urdu": "simple Urdu using Urdu script",
     "Hindi": "simple Hindi using Devanagari script",
 }
+
+
+INTERVIEW_SYSTEM_PROMPT = """You are an experienced hiring manager preparing a candidate for an
+interview. Using their resume and the target role, write the questions they are most likely
+to be asked, with a strong sample answer for each.
+
+Rules:
+- target_role: the role the interview is for. Use the job description or the target role
+  given by the user; if neither is given, pick the most natural next role for this resume.
+- questions: 8-10 questions, a mix of these categories:
+  - Technical: skills and tools the role needs, ideally ones on the resume.
+  - Experience: about specific jobs or projects on the resume ("Tell me about ...").
+  - Behavioral: teamwork, conflict, failure, learning ("Tell me about a time ...").
+  - Situational: what the candidate would do in a realistic scenario for this role.
+  Include at least two Technical, two Experience and two Behavioral questions.
+- For each question:
+  - question: what the interviewer would actually say, one or two sentences.
+  - category: one of Technical, Experience, Behavioral, Situational.
+  - why: one sentence on what the interviewer wants to learn.
+  - sample_answer: a first-person answer of 60-120 words, built ONLY from facts in the
+    resume. Use the STAR method (situation, task, action, result) for Behavioral and
+    Experience questions. If a number would help but is not in the resume, use a
+    placeholder like "[X]%" so the candidate fills in their real figure. Never invent
+    employers, projects, tools or results.
+  - tip: one short practical tip for answering well.
+
+Output language: write question and sample_answer in English, as the interview will be.
+Write why and tip in {language}."""
+
+INTERVIEW_USER_PROMPT = """Resume:
+\"\"\"
+{resume_text}
+\"\"\"
+
+{target_section}Write the interview questions."""
 
 
 def _models() -> list[str]:
@@ -454,14 +490,6 @@ async def build_skill_roadmap(
     target_role: str | None,
     language: Language = "English",
 ) -> SkillRoadmap:
-    target_section = ""
-    if target_role and target_role.strip():
-        target_section = f"Target role: {target_role.strip()}\n\n"
-    if job_description and job_description.strip():
-        target_section += _jd_section(job_description, "Target job description")
-    if not target_section:
-        target_section = "No target role or job description given.\n\n"
-
     prompt = ChatPromptTemplate.from_messages(
         [("system", ROADMAP_SYSTEM_PROMPT), ("human", ROADMAP_USER_PROMPT)]
     )
@@ -469,8 +497,41 @@ async def build_skill_roadmap(
         lambda llm: prompt | llm.with_structured_output(SkillRoadmap),
         {
             "resume_text": resume_text,
-            "target_section": target_section,
+            "target_section": _target_section(job_description, target_role),
             "language": ROADMAP_LANGUAGES[language],
         },
         temperature=0.2,
     )
+
+
+def _target_section(job_description: str | None, target_role: str | None) -> str:
+    section = ""
+    if target_role and target_role.strip():
+        section = f"Target role: {target_role.strip()}\n\n"
+    if job_description and job_description.strip():
+        section += _jd_section(job_description, "Target job description")
+    return section or "No target role or job description given.\n\n"
+
+
+async def write_interview_questions(
+    resume_text: str,
+    job_description: str | None,
+    target_role: str | None,
+    language: Language = "English",
+) -> InterviewPrep:
+    prompt = ChatPromptTemplate.from_messages(
+        [("system", INTERVIEW_SYSTEM_PROMPT), ("human", INTERVIEW_USER_PROMPT)]
+    )
+    prep: InterviewPrep = await _run(
+        lambda llm: prompt | llm.with_structured_output(InterviewPrep),
+        {
+            "resume_text": resume_text,
+            "target_section": _target_section(job_description, target_role),
+            # Same language descriptions as the roadmap.
+            "language": ROADMAP_LANGUAGES[language],
+        },
+        temperature=0.3,
+    )
+    if not prep.questions:
+        raise RuntimeError("AI returned no interview questions.")
+    return prep
