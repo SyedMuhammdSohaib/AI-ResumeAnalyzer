@@ -14,6 +14,10 @@ create table if not exists public.history (
 create index if not exists history_user_created_idx
   on public.history (user_id, created_at desc);
 
+-- Newer Supabase projects do not grant table access to API roles automatically.
+-- Logged-in users get exactly what the app needs; logged-out (anon) users get nothing.
+grant select, insert, delete on public.history to authenticated;
+
 -- Row Level Security: each user can only see, add and delete their own rows.
 alter table public.history enable row level security;
 
