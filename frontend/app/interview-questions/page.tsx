@@ -8,7 +8,7 @@ export default function InterviewQuestionsPage() {
         <h1>Interview questions</h1>
         <p>
           Get the questions you are most likely to be asked for your target role, with why they ask,
-          a sample answer built from your own resume, and a tip for each.
+          a sample answer built from your own resume, and a tip for each. Choose how many you want.
         </p>
       </header>
       <InterviewQuestions />

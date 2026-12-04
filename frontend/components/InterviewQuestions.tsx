@@ -11,6 +11,10 @@ import LanguageSelect from "./LanguageSelect";
 import { useResume } from "./ResumeContext";
 import ResumeInput from "./ResumeInput";
 
+// Must match MAX_INTERVIEW_QUESTIONS in the backend.
+const MAX_QUESTIONS = 30;
+const DEFAULT_QUESTIONS = 10;
+
 const CATEGORIES: InterviewQuestion["category"][] = [
   "Technical",
   "Experience",
@@ -22,12 +26,15 @@ export default function InterviewQuestions() {
   const { file, jobDescription, language } = useResume();
   const { user } = useAuth();
   const [targetRole, setTargetRole] = useState("");
+  const [countText, setCountText] = useState(String(DEFAULT_QUESTIONS));
+  const count = Number(countText);
+  const countValid = Number.isInteger(count) && count >= 1 && count <= MAX_QUESTIONS;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<InterviewPrep | null>(null);
 
   async function submit() {
-    if (!file || loading) return;
+    if (!file || loading || !countValid) return;
     setLoading(true);
     setError(null);
     setResult(null);
@@ -37,6 +44,7 @@ export default function InterviewQuestions() {
       if (jobDescription.trim()) form.append("job_description", jobDescription.trim());
       if (targetRole.trim()) form.append("target_role", targetRole.trim());
       form.append("language", language);
+      form.append("count", String(count));
       const prep = await postApi<InterviewPrep>("/interview-questions", form);
       setResult(prep);
       void addHistory(user, { kind: "interview", fileName: file.name, result: prep });
@@ -63,10 +71,32 @@ export default function InterviewQuestions() {
           onChange={(e) => setTargetRole(e.target.value)}
         />
 
+        <label className="field-label" htmlFor="question-count">
+          Number of questions <span className="muted">(1 to {MAX_QUESTIONS})</span>
+        </label>
+        <input
+          id="question-count"
+          className="select count-input"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={MAX_QUESTIONS}
+          step={1}
+          value={countText}
+          onChange={(e) => setCountText(e.target.value)}
+        />
+        {!countValid && (
+          <p className="error" role="alert">
+            Choose a whole number from 1 to {MAX_QUESTIONS}.
+          </p>
+        )}
+
         <LanguageSelect />
 
-        <button className="primary" onClick={submit} disabled={!file || loading}>
-          {loading ? "Writing your questions…" : "Get interview questions 🎤"}
+        <button className="primary" onClick={submit} disabled={!file || loading || !countValid}>
+          {loading
+            ? "Writing your questions…"
+            : `Get ${countValid ? count : ""} interview ${count === 1 ? "question" : "questions"} 🎤`}
         </button>
 
         {loading && (
