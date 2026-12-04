@@ -14,6 +14,7 @@ from .schemas import (
     CvFormat,
     ImprovedCvText,
     ImprovedLine,
+    InterviewPrep,
     ImproveResult,
     Language,
     RenderCvRequest,
@@ -30,6 +31,7 @@ from .services.analyzer import (
     write_improved_resume,
     rewrite_bullet,
     write_cover_letter,
+    write_interview_questions,
 )
 from .services.docx_builder import build_docx
 from .services.pdf_builder import build_pdf
@@ -216,6 +218,21 @@ async def skill_roadmap(
     logger.info("Building skill roadmap for: %s (%s)", file.filename, language)
     try:
         return await build_skill_roadmap(resume_text, job_description, target_role, language)
+    except RuntimeError as exc:
+        raise _ai_error(exc)
+
+
+@app.post("/interview-questions", response_model=InterviewPrep)
+async def interview_questions(
+    file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
+    job_description: str | None = Form(default=None, max_length=20000),
+    target_role: str | None = Form(default=None, max_length=200),
+    language: Language = Form(default="English"),
+) -> InterviewPrep:
+    resume_text = await _read_resume(file)
+    logger.info("Writing interview questions for: %s (%s)", file.filename, language)
+    try:
+        return await write_interview_questions(resume_text, job_description, target_role, language)
     except RuntimeError as exc:
         raise _ai_error(exc)
 

@@ -4,7 +4,7 @@
 import type { User } from "@supabase/supabase-js";
 
 import { supabase } from "./supabase";
-import type { ResumeAnalysis, SkillRoadmap } from "./types";
+import type { InterviewPrep, ResumeAnalysis, SkillRoadmap } from "./types";
 
 const STORAGE_KEY = "resume-analyzer-history-v1";
 const MAX_LOCAL_ENTRIES = 30;
@@ -15,11 +15,13 @@ type Base = { id: string; createdAt: string; fileName: string };
 
 export type HistoryEntry =
   | (Base & { kind: "analysis"; result: ResumeAnalysis })
-  | (Base & { kind: "roadmap"; result: SkillRoadmap });
+  | (Base & { kind: "roadmap"; result: SkillRoadmap })
+  | (Base & { kind: "interview"; result: InterviewPrep });
 
 export type NewHistoryEntry =
   | { kind: "analysis"; fileName: string; result: ResumeAnalysis }
-  | { kind: "roadmap"; fileName: string; result: SkillRoadmap };
+  | { kind: "roadmap"; fileName: string; result: SkillRoadmap }
+  | { kind: "interview"; fileName: string; result: InterviewPrep };
 
 type Row = {
   id: string;

@@ -25,6 +25,12 @@ export const TOOLS = [
     description: "Find the skills you are missing and get a learning plan with free resources.",
   },
   {
+    href: "/interview-questions",
+    label: "Interview Questions",
+    title: "Interview Questions",
+    description: "Likely interview questions for your role, with sample answers from your resume.",
+  },
+  {
     href: "/cover-letter",
     label: "Cover Letter",
     title: "Cover Letter",

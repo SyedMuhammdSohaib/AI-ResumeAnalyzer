@@ -14,6 +14,7 @@ import {
 } from "@/lib/history";
 import { useAuth } from "./AuthContext";
 import { Results } from "./ResumeAnalyzer";
+import { InterviewResult } from "./InterviewQuestions";
 import { RoadmapResult } from "./SkillRoadmap";
 
 type Filter = "all" | HistoryEntry["kind"];
@@ -22,7 +23,14 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "analysis", label: "Analyses" },
   { value: "roadmap", label: "Roadmaps" },
+  { value: "interview", label: "Interviews" },
 ];
+
+const KIND_LABELS: Record<HistoryEntry["kind"], string> = {
+  analysis: "Analysis",
+  roadmap: "Roadmap",
+  interview: "Interview",
+};
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -145,9 +153,10 @@ export default function History() {
         <section className="card empty-state">
           <h2>No history yet</h2>
           <p className="muted">
-            Results from the <Link href="/analyze" className="text-link">Analyzer</Link> and the{" "}
-            <Link href="/skill-roadmap" className="text-link">Skill Roadmap</Link> are saved here
-            automatically, so you can see how your resume improves over time.
+            Results from the <Link href="/analyze" className="text-link">Analyzer</Link>, the{" "}
+            <Link href="/skill-roadmap" className="text-link">Skill Roadmap</Link> and{" "}
+            <Link href="/interview-questions" className="text-link">Interview Questions</Link> are
+            saved here automatically, so you can see how your resume improves over time.
           </p>
         </section>
       </div>
@@ -199,7 +208,7 @@ export default function History() {
             <li key={entry.id} className="card history-item">
               <div className="history-row">
                 <span className={`kind ${entry.kind}`}>
-                  {entry.kind === "analysis" ? "Analysis" : "Roadmap"}
+                  {KIND_LABELS[entry.kind]}
                 </span>
                 <div className="history-info">
                   <strong className="file-name">{entry.fileName}</strong>
@@ -211,10 +220,15 @@ export default function History() {
                     <span className="muted"> ATS</span>
                     {prev !== undefined && <Delta value={entry.result.ats_score - prev} />}
                   </div>
-                ) : (
+                ) : entry.kind === "roadmap" ? (
                   <div className="history-metric">
                     <span>{entry.result.target_role}</span>
                     <span className="muted"> · {entry.result.gaps.length} skills</span>
+                  </div>
+                ) : (
+                  <div className="history-metric">
+                    <span>{entry.result.target_role}</span>
+                    <span className="muted"> · {entry.result.questions.length} questions</span>
                   </div>
                 )}
                 <div className="actions">
@@ -231,12 +245,9 @@ export default function History() {
                   </button>
                 </div>
               </div>
-              {isOpen &&
-                (entry.kind === "analysis" ? (
-                  <Results data={entry.result} />
-                ) : (
-                  <RoadmapResult data={entry.result} />
-                ))}
+              {isOpen && entry.kind === "analysis" && <Results data={entry.result} />}
+              {isOpen && entry.kind === "roadmap" && <RoadmapResult data={entry.result} />}
+              {isOpen && entry.kind === "interview" && <InterviewResult data={entry.result} />}
             </li>
           );
         })}

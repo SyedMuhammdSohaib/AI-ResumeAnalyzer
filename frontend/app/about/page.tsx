@@ -7,7 +7,10 @@ const STACK = [
   { layer: "Hosting", tech: "Vercel (frontend and backend)" },
 ];
 
-const ROADMAP = ["Interview question generator", "Download the analysis as a PDF report"];
+const ROADMAP = [
+  "Mock interview chat with feedback on your answers",
+  "Download the analysis as a PDF report",
+];
 
 export default function AboutPage() {
   return (
