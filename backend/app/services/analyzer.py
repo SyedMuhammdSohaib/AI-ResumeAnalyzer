@@ -327,11 +327,15 @@ class _CompatChat(ChatOpenAI):
         return super().with_structured_output(schema, **kwargs)
 
 
-def _llm(target: _Target, temperature: float):
-    # One retry only: on a rate limit, switching to the next model beats waiting.
+def _llm(target: _Target, temperature: float, max_retries: int = 1, timeout: float | None = None):
+    # One retry only by default: on a rate limit, switching to the next model beats waiting.
     if target.provider == "groq":
         return ChatGroq(
-            api_key=GROQ_API_KEY, model=target.model, temperature=temperature, max_retries=1
+            api_key=GROQ_API_KEY,
+            model=target.model,
+            temperature=temperature,
+            max_retries=max_retries,
+            timeout=timeout,
         )
     api_key, base_url = {
         "gemini": (GEMINI_API_KEY, GEMINI_BASE_URL),
@@ -342,7 +346,8 @@ def _llm(target: _Target, temperature: float):
         base_url=base_url,
         model=target.model,
         temperature=temperature,
-        max_retries=1,
+        max_retries=max_retries,
+        timeout=timeout,
     )
 
 
@@ -411,22 +416,53 @@ def _rate_limit_error(exc: Exception) -> AIServiceError:
 RATE_LIMIT_ERRORS = (groq.RateLimitError, openai.RateLimitError)
 
 
-MODEL_CHECK_TIMEOUT_SECONDS = 25
+MODEL_CHECK_TIMEOUT_SECONDS = 20
+
+
+def _error_text(exc: Exception) -> str:
+    """The error plus the provider's response body, which can hold the real reason
+    (Gemini, for example, sends its quota details as a JSON list the SDK doesn't show)."""
+    text = str(exc)
+    response = getattr(exc, "response", None)
+    if response is not None:
+        try:
+            text += " " + response.text
+        except Exception:  # streamed or already-closed responses have no text
+            pass
+    return text
 
 
 def _check_problem(exc: Exception) -> tuple[str, str]:
     """(status, message) for a model that failed the admin check."""
+    text = _error_text(exc)
     if isinstance(exc, RATE_LIMIT_ERRORS):
-        return "limited", "Rate limited right now. It works, but is busy or used up for today."
+        if re.search(r"limit[\"':\s]*0\b", text):
+            return "error", (
+                "This model has no free quota on your account (limit 0). Pick another model."
+            )
+        return "limited", (
+            f"Rate limited right now. It works, but is busy or used up. ({text[:160]})"
+        )
     if isinstance(exc, (groq.NotFoundError, openai.NotFoundError)):
         return "error", "Model not found. Check the model name."
     if isinstance(exc, (groq.AuthenticationError, openai.AuthenticationError)):
         return "error", "API key rejected. Check the key."
     if isinstance(exc, (groq.PermissionDeniedError, openai.PermissionDeniedError)):
         return "error", "This account can't use this model."
-    if isinstance(exc, (asyncio.TimeoutError, httpx.TimeoutException)):
-        return "error", "No answer in time."
-    return "error", f"{type(exc).__name__}: {str(exc)[:200]}"
+    timeouts = (
+        asyncio.TimeoutError,
+        httpx.TimeoutException,
+        groq.APITimeoutError,
+        openai.APITimeoutError,
+    )
+    if isinstance(exc, timeouts):
+        return "error", (
+            f"No answer within {MODEL_CHECK_TIMEOUT_SECONDS} seconds. The model may be overloaded "
+            "or slow; try again, or pick a lighter model."
+        )
+    if isinstance(exc, (groq.APIStatusError, openai.APIStatusError)):
+        return "error", f"The provider answered {exc.status_code}: {text[:200]}"
+    return "error", f"{type(exc).__name__}: {text[:200]}"
 
 
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -488,8 +524,10 @@ async def check_models() -> list[dict]:
             if target.provider == "groq":
                 status, message, usage = await _check_groq(target.model)
             else:
+                # No retries here: a retry would wait out a rate limit and hide the real error.
+                llm = _llm(target, 0, max_retries=0, timeout=MODEL_CHECK_TIMEOUT_SECONDS)
                 await asyncio.wait_for(
-                    _llm(target, 0).ainvoke(CHECK_PROMPT), timeout=MODEL_CHECK_TIMEOUT_SECONDS
+                    llm.ainvoke(CHECK_PROMPT), timeout=MODEL_CHECK_TIMEOUT_SECONDS + 5
                 )
                 status, message = "ok", "Working."
         except Exception as exc:  # every failure is reported, not raised
