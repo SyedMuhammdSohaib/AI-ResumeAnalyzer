@@ -35,14 +35,24 @@ export async function readError(response: Response): Promise<string> {
   return detail;
 }
 
+// The logged-in user's token, sent with tool requests so the backend applies the
+// logged-in daily limit instead of the guest one. Set by AuthProvider.
+let loginToken: string | null = null;
+
+export function setLoginToken(token: string | null): void {
+  loginToken = token;
+}
+
 async function post(path: string, body: FormData | object): Promise<Response> {
   const isForm = body instanceof FormData;
+  const headers: Record<string, string> = isForm ? {} : { "Content-Type": "application/json" };
+  if (loginToken) headers.Authorization = `Bearer ${loginToken}`;
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method: "POST",
       body: isForm ? body : JSON.stringify(body),
-      headers: isForm ? undefined : { "Content-Type": "application/json" },
+      headers,
     });
   } catch {
     throw new Error(OFFLINE_ERROR);

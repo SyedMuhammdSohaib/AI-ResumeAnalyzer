@@ -133,3 +133,25 @@ async def set_banned(user_id: str, banned: bool) -> dict[str, Any]:
     )
     _check(response, "block the user" if banned else "unblock the user")
     return response.json()
+
+
+async def use_ai_credit(key: str, limit: int) -> int | None:
+    """Count one AI request (supabase/usage.sql). None means the limit was already reached."""
+    response = await _request(
+        "POST",
+        "/rest/v1/rpc/use_ai_credit",
+        json={"p_key": key, "p_limit": limit},
+        headers=_service_headers(),
+    )
+    _check(response, "count the AI request")
+    return response.json()
+
+
+async def refund_ai_credit(key: str) -> None:
+    response = await _request(
+        "POST",
+        "/rest/v1/rpc/refund_ai_credit",
+        json={"p_key": key},
+        headers=_service_headers(),
+    )
+    _check(response, "give back the AI request")

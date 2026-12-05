@@ -20,6 +20,20 @@ GROQ_MODEL: str | None = _clean(os.getenv("GROQ_MODEL"))
 # limits per model, so a fallback roughly doubles the free usage.
 GROQ_FALLBACK_MODEL: str | None = _clean(os.getenv("GROQ_FALLBACK_MODEL"))
 
+
+def _list(name: str) -> list[str]:
+    return [item.strip() for item in os.getenv(name, "").split(",") if item.strip()]
+
+
+# More Groq models to try, in order, after GROQ_MODEL and GROQ_FALLBACK_MODEL.
+GROQ_FALLBACK_MODELS: list[str] = _list("GROQ_FALLBACK_MODELS")
+
+# Optional last-resort providers, tried only after every Groq model is rate limited.
+GEMINI_API_KEY: str | None = _clean(os.getenv("GEMINI_API_KEY"))
+GEMINI_MODEL: str | None = _clean(os.getenv("GEMINI_MODEL"))
+OPENROUTER_API_KEY: str | None = _clean(os.getenv("OPENROUTER_API_KEY"))
+OPENROUTER_MODEL: str | None = _clean(os.getenv("OPENROUTER_MODEL"))
+
 # Admin dashboard (optional). The service role key reads every user's data, so it must
 # only ever be set on the backend, never in the frontend.
 SUPABASE_URL: str | None = (_clean(os.getenv("SUPABASE_URL")) or "").rstrip("/") or None
@@ -29,6 +43,20 @@ ADMIN_EMAILS: set[str] = {
     for email in os.getenv("ADMIN_EMAILS", "").split(",")
     if email.strip()
 }
+
+
+
+def _int(name: str, default: int) -> int:
+    try:
+        return max(0, int(os.getenv(name, str(default))))
+    except ValueError:
+        return default
+
+
+# AI requests allowed per person per day (UTC); 0 turns the limit off. Needs the Supabase
+# settings above and supabase/usage.sql. Admins have no limit.
+DAILY_LIMIT_GUEST = _int("DAILY_LIMIT_GUEST", 5)
+DAILY_LIMIT_USER = _int("DAILY_LIMIT_USER", 20)
 
 MAX_FILE_SIZE_MB = 5
 MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024

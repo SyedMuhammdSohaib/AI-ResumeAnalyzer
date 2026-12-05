@@ -152,6 +152,10 @@ The backend includes `backend/api/index.py` and `backend/vercel.json`, so it can
    | `GROQ_API_KEY` | Your Groq API key | `gsk_...` |
    | `GROQ_MODEL` | LLM model to use | `openai/gpt-oss-120b` (or `llama-3.3-70b-versatile`) |
    | `GROQ_FALLBACK_MODEL` | Optional. Backup model used when `GROQ_MODEL` hits its free rate limit | `llama-3.3-70b-versatile` |
+   | `GROQ_FALLBACK_MODELS` | Optional. More Groq models to try, in order, comma-separated | `openai/gpt-oss-20b,llama-3.1-8b-instant` |
+   | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional. Google Gemini, tried after every Groq model (key from aistudio.google.com) | a free Flash model name |
+   | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Optional. OpenRouter, tried last | a model ID ending in `:free` |
+   | `DAILY_LIMIT_GUEST`, `DAILY_LIMIT_USER` | Optional. AI requests per day for visitors and logged-in users (needs `supabase/usage.sql`) | `5`, `20` |
    | `ALLOWED_ORIGINS` | Comma-separated list of allowed frontend origins (CORS) | `https://your-app.vercel.app,http://localhost:3000` |
 
 4. Deploy the service. Your backend URL will be something like `https://your-backend.onrender.com`.
@@ -182,7 +186,13 @@ Sign up and log in are off until these steps are done; the site works normally w
 5. **History on every device:** open **SQL Editor → New query**, paste the contents of [`supabase/history.sql`](supabase/history.sql) and click **Run**. It creates the `history` table with row-level security, so each user can only read and delete their own results. Until this runs, logged-in users' history is kept in their browser and the History page says the table is missing.
 6. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
 
-**Staying on Groq's free tier:** free limits are counted per model, per minute and per day. Set `GROQ_FALLBACK_MODEL` to a second model so requests switch to it when the main one is limited. When both are limited, the app shows how long to wait. Auto-Improve asks the AI for the improved CV once and builds both the .docx and the PDF from it.
+**Staying on Groq's free tier:** free limits are counted per model, per minute and per day, and are shared by everyone using the app. Three things stretch them:
+
+1. **Fallback models.** When a model is rate limited, the request moves down this list: `GROQ_MODEL`, `GROQ_FALLBACK_MODEL`, each model in `GROQ_FALLBACK_MODELS`, then Gemini and OpenRouter if configured. A fallback that fails for another reason (e.g. a wrong model name) is skipped. When every model is limited, the app shows how long to wait.
+2. **Other providers (optional).** Gemini and OpenRouter are called through their OpenAI-compatible APIs. On free plans they may use prompts to improve their services; the Privacy Policy says so.
+3. **Daily limits per person.** Run [`supabase/usage.sql`](supabase/usage.sql) in the Supabase SQL Editor (it needs the admin variables above). Each AI request then counts against a daily limit: `DAILY_LIMIT_GUEST` for visitors (counted by a keyed hash of their IP, default 5) and `DAILY_LIMIT_USER` for logged-in users (default 20). Admins have none, `0` turns a limit off, and counts reset at midnight UTC. Failed requests don't count. Until the SQL is run, limits are skipped with a warning in the logs.
+
+Auto-Improve asks the AI for the improved CV once and builds both the .docx and the PDF from it.
 
 ### Admin dashboard (optional)
 
