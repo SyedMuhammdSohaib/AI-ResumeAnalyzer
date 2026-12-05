@@ -3,6 +3,7 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 
+import { setLoginToken } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 
 type AuthState = {
@@ -21,6 +22,9 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const user = session?.user ?? null;
+  const accessToken = session?.access_token ?? null;
+
+  useEffect(() => setLoginToken(accessToken), [accessToken]);
   const [loading, setLoading] = useState(supabase !== null);
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         enabled: supabase !== null,
         loading,
         user,
-        accessToken: session?.access_token ?? null,
+        accessToken,
         signOut,
       }}
     >

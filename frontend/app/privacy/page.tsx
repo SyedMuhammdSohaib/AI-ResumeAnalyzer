@@ -41,6 +41,22 @@ export default function PrivacyPage() {
             to help fix problems. It does not log the contents of your resume.
           </li>
           <li>Groq processes the text under its own privacy policy, linked above.</li>
+          <li>
+            When Groq is busy, the same request may go to a backup AI provider instead:{" "}
+            <a
+              href="https://ai.google.dev/gemini-api/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Google Gemini
+            </a>{" "}
+            or{" "}
+            <a href="https://openrouter.ai/privacy" target="_blank" rel="noopener noreferrer">
+              OpenRouter
+            </a>
+            , each under its own terms. On free plans these providers may use the text to improve
+            their services.
+          </li>
         </ul>
       </section>
 
@@ -112,6 +128,12 @@ export default function PrivacyPage() {
           </a>
           , which may keep standard request logs (such as IP address and browser type) for security
           and reliability. We do not use advertising, analytics or tracking cookies.
+        </p>
+        <p>
+          To keep the free AI tools available to everyone, each person has a daily limit. For
+          logged-in users we count requests against the account; for visitors we count them against
+          a one-way hash of the IP address, so the address itself is not stored. These counts are
+          deleted after about a week.
         </p>
       </section>
 

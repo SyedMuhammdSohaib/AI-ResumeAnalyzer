@@ -2,7 +2,9 @@ import json
 import logging
 import os
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from collections.abc import AsyncIterator
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -37,6 +39,7 @@ from .services.analyzer import (
 )
 from .services.docx_builder import build_docx
 from .services.pdf_builder import build_pdf
+from .services import usage
 from .services.pdf import ResumeValidationError, extract_text
 from .vercel import VercelPathMiddleware
 
@@ -72,6 +75,17 @@ async def _read_resume(file: UploadFile) -> str:
         raise HTTPException(status_code=exc.status_code, detail=exc.message)
 
 
+async def ai_quota(request: Request) -> AsyncIterator[None]:
+    """Counts the request against the caller's daily AI limit, and gives it back if the
+    request fails, so errors never use up the limit."""
+    quota = await usage.reserve(request)
+    try:
+        yield
+    except BaseException:
+        await usage.refund(quota)
+        raise
+
+
 def _ai_error(exc: RuntimeError) -> HTTPException:
     message = str(exc)
     if "is not set" in message:
@@ -95,7 +109,7 @@ async def health() -> dict:
     return {"status": "ok"}
 
 
-@app.post("/analyze", response_model=ResumeAnalysis)
+@app.post("/analyze", response_model=ResumeAnalysis, dependencies=[Depends(ai_quota)])
 async def analyze(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str | None = Form(default=None, max_length=20000),
@@ -111,7 +125,7 @@ async def analyze(
         raise _ai_error(exc)
 
 
-@app.post("/rewrite", response_model=RewriteResult)
+@app.post("/rewrite", response_model=RewriteResult, dependencies=[Depends(ai_quota)])
 async def rewrite(request: RewriteRequest) -> RewriteResult:
     try:
         return await rewrite_bullet(request.text, request.job_description)
@@ -119,7 +133,7 @@ async def rewrite(request: RewriteRequest) -> RewriteResult:
         raise _ai_error(exc)
 
 
-@app.post("/improve", response_model=ImproveResult)
+@app.post("/improve", response_model=ImproveResult, dependencies=[Depends(ai_quota)])
 async def improve(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str | None = Form(default=None, max_length=20000),
@@ -170,7 +184,7 @@ def _cv_file(markdown: str, format: CvFormat) -> Response:
     )
 
 
-@app.post("/improved-cv")
+@app.post("/improved-cv", dependencies=[Depends(ai_quota)])
 async def improved_cv(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str | None = Form(default=None, max_length=20000),
@@ -181,7 +195,7 @@ async def improved_cv(
     return _cv_file(await _improved_markdown(file, job_description, rewrites), format)
 
 
-@app.post("/improved-cv/markdown", response_model=ImprovedCvText)
+@app.post("/improved-cv/markdown", response_model=ImprovedCvText, dependencies=[Depends(ai_quota)])
 async def improved_cv_markdown(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str | None = Form(default=None, max_length=20000),
@@ -198,7 +212,7 @@ async def render_cv(request: RenderCvRequest) -> Response:
     return _cv_file(request.markdown, request.format)
 
 
-@app.post("/cover-letter", response_model=CoverLetter)
+@app.post("/cover-letter", response_model=CoverLetter, dependencies=[Depends(ai_quota)])
 async def cover_letter(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str = Form(..., min_length=20, max_length=20000),
@@ -211,7 +225,7 @@ async def cover_letter(
         raise _ai_error(exc)
 
 
-@app.post("/skill-roadmap", response_model=SkillRoadmap)
+@app.post("/skill-roadmap", response_model=SkillRoadmap, dependencies=[Depends(ai_quota)])
 async def skill_roadmap(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str | None = Form(default=None, max_length=20000),
@@ -226,7 +240,7 @@ async def skill_roadmap(
         raise _ai_error(exc)
 
 
-@app.post("/interview-questions", response_model=InterviewPrep)
+@app.post("/interview-questions", response_model=InterviewPrep, dependencies=[Depends(ai_quota)])
 async def interview_questions(
     file: UploadFile = File(..., description="Resume (PDF or DOCX)"),
     job_description: str | None = Form(default=None, max_length=20000),

@@ -2,14 +2,26 @@ import asyncio
 import logging
 import math
 import re
+from dataclasses import dataclass
 
 import groq
+import openai
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
+from langchain_openai import ChatOpenAI
 
-from ..config import GROQ_API_KEY, GROQ_FALLBACK_MODEL, GROQ_MODEL
+from ..config import (
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    GROQ_API_KEY,
+    GROQ_FALLBACK_MODEL,
+    GROQ_FALLBACK_MODELS,
+    GROQ_MODEL,
+    OPENROUTER_API_KEY,
+    OPENROUTER_MODEL,
+)
 from ..schemas import (
     CoverLetter,
     ImprovedLine,
@@ -251,20 +263,62 @@ INTERVIEW_USER_PROMPT = """Resume:
 MAX_INTERVIEW_QUESTIONS = 30
 
 
-def _models() -> list[str]:
-    """GROQ_MODEL first, then GROQ_FALLBACK_MODEL if one is set."""
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+
+@dataclass(frozen=True)
+class _Target:
+    provider: str  # "groq", "gemini" or "openrouter"
+    model: str
+
+    def __str__(self) -> str:
+        return f"{self.provider}:{self.model}"
+
+
+def _targets() -> list[_Target]:
+    """Models to try in order: GROQ_MODEL, the Groq fallbacks, then Gemini and OpenRouter."""
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not set. Add it to backend/.env")
     if not GROQ_MODEL:
         raise RuntimeError("GROQ_MODEL is not set. Add it to backend/.env")
-    if GROQ_FALLBACK_MODEL and GROQ_FALLBACK_MODEL != GROQ_MODEL:
-        return [GROQ_MODEL, GROQ_FALLBACK_MODEL]
-    return [GROQ_MODEL]
+    targets: list[_Target] = []
+    for model in [GROQ_MODEL, GROQ_FALLBACK_MODEL, *GROQ_FALLBACK_MODELS]:
+        if model and _Target("groq", model) not in targets:
+            targets.append(_Target("groq", model))
+    if GEMINI_API_KEY and GEMINI_MODEL:
+        targets.append(_Target("gemini", GEMINI_MODEL))
+    if OPENROUTER_API_KEY and OPENROUTER_MODEL:
+        targets.append(_Target("openrouter", OPENROUTER_MODEL))
+    return targets
 
 
-def _llm(model: str, temperature: float) -> ChatGroq:
-    # One retry only: on a rate limit, switching to the fallback model beats waiting.
-    return ChatGroq(api_key=GROQ_API_KEY, model=model, temperature=temperature, max_retries=1)
+class _CompatChat(ChatOpenAI):
+    """Gemini and OpenRouter through their OpenAI-compatible APIs. Structured output uses
+    tool calling, which those APIs and their free models support more widely than JSON schema."""
+
+    def with_structured_output(self, schema=None, **kwargs):
+        kwargs.setdefault("method", "function_calling")
+        return super().with_structured_output(schema, **kwargs)
+
+
+def _llm(target: _Target, temperature: float):
+    # One retry only: on a rate limit, switching to the next model beats waiting.
+    if target.provider == "groq":
+        return ChatGroq(
+            api_key=GROQ_API_KEY, model=target.model, temperature=temperature, max_retries=1
+        )
+    api_key, base_url = {
+        "gemini": (GEMINI_API_KEY, GEMINI_BASE_URL),
+        "openrouter": (OPENROUTER_API_KEY, OPENROUTER_BASE_URL),
+    }[target.provider]
+    return _CompatChat(
+        api_key=api_key,
+        base_url=base_url,
+        model=target.model,
+        temperature=temperature,
+        max_retries=1,
+    )
 
 
 def _jd_section(job_description: str | None, heading: str) -> str:
@@ -329,23 +383,31 @@ def _rate_limit_error(exc: Exception) -> AIServiceError:
     return AIServiceError(message, 429)
 
 
+RATE_LIMIT_ERRORS = (groq.RateLimitError, openai.RateLimitError)
+
+
 async def _run(build, inputs: dict, temperature: float = 0):
-    """Run the chain build(llm) makes, moving to GROQ_FALLBACK_MODEL on a rate limit."""
-    rate_limited: groq.RateLimitError | None = None
-    for model in _models():
+    """Run the chain build(llm) makes on the first model, moving down the list of fallback
+    models whenever one is rate limited."""
+    rate_limited: Exception | None = None
+    for target in _targets():
         try:
-            chain = build(_llm(model, temperature))
-            return await asyncio.wait_for(chain.ainvoke(inputs), timeout=AI_TIMEOUT_SECONDS)
+            chain = build(_llm(target, temperature))
+            result = await asyncio.wait_for(chain.ainvoke(inputs), timeout=AI_TIMEOUT_SECONDS)
+            if rate_limited:
+                logger.info("Answered by fallback model %s", target)
+            return result
         except asyncio.TimeoutError as exc:
             raise AIServiceError("AI request timed out. Please try again.", 504) from exc
-        except groq.RateLimitError as exc:
-            logger.warning("Groq model %s is rate limited", model)
+        except RATE_LIMIT_ERRORS as exc:
+            logger.warning("Model %s is rate limited", target)
             rate_limited = rate_limited or exc
         except Exception as exc:
             if rate_limited:
-                # The fallback failed for another reason; the main model's limit is the real cause.
-                logger.warning("Fallback model %s failed: %s", model, exc)
-                break
+                # A fallback failed for another reason (e.g. a wrong model name): try the next
+                # one, and if none works, report the main model's limit, which is the real cause.
+                logger.warning("Fallback model %s failed: %s", target, exc)
+                continue
             friendly = _groq_error_message(exc)
             if friendly:
                 raise friendly from exc
