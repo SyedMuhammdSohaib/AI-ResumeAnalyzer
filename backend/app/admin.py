@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from .config import ADMIN_EMAILS
 from .services import supabase_admin
+from .services.analyzer import check_models
 
 logger = logging.getLogger("resume-analyzer")
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -206,3 +207,21 @@ async def delete(user_id: UUID, admin: dict = Depends(require_admin)) -> dict[st
         raise _error(exc)
     logger.info("Admin %s deleted user %s", admin.get("email"), user_id)
     return {"deleted": True}
+
+
+class ModelCheck(BaseModel):
+    position: int
+    provider: str
+    model: str
+    status: str  # "ok", "limited" or "error"
+    message: str
+    seconds: float
+
+
+@router.post("/models/check", response_model=list[ModelCheck])
+async def models_check(_: dict = Depends(require_admin)) -> list[ModelCheck]:
+    """Ask every configured AI model a one-word question, to see which ones work."""
+    try:
+        return [ModelCheck(**row) for row in await check_models()]
+    except RuntimeError as exc:  # e.g. GROQ_API_KEY or GROQ_MODEL missing
+        raise HTTPException(status_code=503, detail=str(exc))

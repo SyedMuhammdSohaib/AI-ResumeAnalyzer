@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import {
+  checkModels,
   deleteUser,
   getOverview,
   getUserHistory,
@@ -11,6 +12,7 @@ import {
   type AdminHistoryRow,
   type AdminOverview,
   type AdminUser,
+  type ModelCheck,
 } from "@/lib/admin";
 import type { InterviewPrep, ResumeAnalysis, SkillRoadmap } from "@/lib/types";
 import { useAuth } from "./AuthContext";
@@ -126,6 +128,7 @@ export default function AdminDashboard() {
 
       <Stats stats={data.stats} />
       <SignupChart days={data.stats.signups_by_day} />
+      <ModelsCheck token={accessToken!} />
 
       <section className="card">
         <div className="admin-users-head">
@@ -403,5 +406,82 @@ function UserHistory({ rows }: { rows: AdminHistoryRow[] | null }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const PROVIDER_LABELS: Record<string, string> = {
+  groq: "Groq",
+  gemini: "Gemini",
+  openrouter: "OpenRouter",
+};
+
+const STATUS_ICONS: Record<ModelCheck["status"], string> = {
+  ok: "✅",
+  limited: "⚠️",
+  error: "❌",
+};
+
+function ModelsCheck({ token }: { token: string }) {
+  const [rows, setRows] = useState<ModelCheck[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run() {
+    setChecking(true);
+    setError(null);
+    try {
+      setRows(await checkModels(token));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  const working = rows?.filter((r) => r.status === "ok").length ?? 0;
+
+  return (
+    <section className="card">
+      <div className="admin-users-head">
+        <h2>AI models</h2>
+        <button type="button" className="secondary" onClick={run} disabled={checking}>
+          {checking ? "Checking…" : rows ? "Check again" : "Check models"}
+        </button>
+      </div>
+      <p className="muted model-check-hint">
+        Sends a one-word question to every model, in the order the app falls back through them. Each
+        check uses a little of that model&rsquo;s free limit.
+      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {rows && (
+        <>
+          <p className="model-check-summary">
+            {working} of {rows.length} working
+          </p>
+          <ol className="model-checks">
+            {rows.map((row) => (
+              <li key={row.position} className={`model-check is-${row.status}`}>
+                <span className="model-check-icon" aria-hidden="true">
+                  {STATUS_ICONS[row.status]}
+                </span>
+                <div className="model-check-info">
+                  <strong>
+                    {row.position}. {PROVIDER_LABELS[row.provider] ?? row.provider}
+                    {row.position === 1 ? " (main)" : ""}
+                  </strong>
+                  <code>{row.model}</code>
+                </div>
+                <span className="model-check-message">{row.message}</span>
+                <span className="muted model-check-time">{row.seconds}s</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
   );
 }

@@ -1536,3 +1536,58 @@ body {
     margin-left: 0;
   }
 }
+
+.model-check-hint {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+}
+
+.model-check-summary {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.model-checks {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.model-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.model-check-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.model-check-info code {
+  font-size: 0.85rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.model-check-message {
+  flex: 2 1 240px;
+  font-size: 0.9rem;
+}
+
+.model-check.is-limited .model-check-message {
+  color: var(--amber);
+}
+
+.model-check.is-error .model-check-message {
+  color: var(--red);
+}
+
+.model-check-time {
+  font-size: 0.85rem;
+}
