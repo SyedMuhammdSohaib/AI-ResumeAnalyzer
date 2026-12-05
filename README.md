@@ -78,7 +78,7 @@ Start the server:
 uvicorn app.main:app --reload
 ```
 
-The API runs at `http://localhost:8000`.
+The API runs at `http://localhost:8000`, with interactive docs at `/docs`. The docs are turned off on Vercel.
 
 ### 3. Set up the frontend
 
@@ -103,6 +103,25 @@ With the backend running:
 cd backend
 pip install httpx
 python test_analyze.py
+```
+
+## Tests
+
+Every pull request runs three checks on GitHub Actions (`.github/workflows/ci.yml`):
+
+- **Backend tests** (`backend/tests`): upload handling (including oversized and "zip bomb" Word files), admin access rules, daily limits, model fallback and admin model order. Supabase and the AI models are replaced by in-memory fakes, so no keys or network are needed.
+- **Database security checks** (`supabase/tests`): the SQL scripts run twice on a real PostgreSQL, then the checks confirm that each user can only see their own history, nobody can edit it, results have a size cap, deleting an account deletes its history, and the usage and settings tables are closed to the browser.
+- **Frontend build**.
+
+Run them locally:
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest
+
+# Database checks: needs PostgreSQL and the usual PG* variables pointing at an empty database
+bash ../supabase/tests/run.sh
 ```
 
 ## How It Works
