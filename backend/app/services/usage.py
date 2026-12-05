@@ -20,8 +20,11 @@ class Quota:
 
 
 def _client_ip(request: Request) -> str:
-    # On Vercel the visitor's address is the first entry of X-Forwarded-For.
-    forwarded = request.headers.get("x-forwarded-for", "")
+    # Vercel sets these itself and doesn't pass on values sent by the visitor, so they can't
+    # be faked to get around the daily limit. x-vercel-forwarded-for survives other proxies.
+    forwarded = request.headers.get("x-vercel-forwarded-for") or request.headers.get(
+        "x-forwarded-for", ""
+    )
     if forwarded:
         return forwarded.split(",")[0].strip()
     return request.client.host if request.client else "unknown"
