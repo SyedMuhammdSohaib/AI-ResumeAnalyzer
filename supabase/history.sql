@@ -23,6 +23,9 @@ alter table public.history add constraint history_kind_check
 -- Newer Supabase projects do not grant table access to API roles automatically.
 -- Logged-in users get exactly what the app needs; logged-out (anon) users get nothing.
 grant select, insert, delete on public.history to authenticated;
+-- The admin dashboard (backend, service role) only reads history. Deleting a user removes
+-- their rows through "on delete cascade", which needs no extra grant.
+grant select on public.history to service_role;
 
 -- Row Level Security: each user can only see, add and delete their own rows.
 alter table public.history enable row level security;
