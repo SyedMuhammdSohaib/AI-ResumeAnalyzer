@@ -46,12 +46,21 @@ from .vercel import VercelPathMiddleware
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("resume-analyzer")
 
-app = FastAPI(title="AI Resume Analyzer API", version="1.1.0")
+# The interactive API docs stay available locally but are off on Vercel (production).
+ON_VERCEL = bool(os.getenv("VERCEL"))
+app = FastAPI(
+    title="AI Resume Analyzer API",
+    version="1.1.0",
+    docs_url=None if ON_VERCEL else "/docs",
+    redoc_url=None if ON_VERCEL else "/redoc",
+    openapi_url=None if ON_VERCEL else "/openapi.json",
+)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
+    # Logins are sent as bearer tokens, never cookies, so credentials are not needed.
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -59,7 +68,7 @@ app.add_middleware(
 app.include_router(admin_router)
 
 # Vercel sets VERCEL=1; there, requests can arrive rewritten to the function path.
-if os.getenv("VERCEL"):
+if ON_VERCEL:
     app.add_middleware(VercelPathMiddleware)
 
 

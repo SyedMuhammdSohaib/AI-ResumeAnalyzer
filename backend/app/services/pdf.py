@@ -40,11 +40,27 @@ def _pdf_text(content: bytes) -> str:
         )
 
 
+# A real resume unpacks to well under 1 MB; anything far bigger is a "zip bomb" built to
+# exhaust the server's memory.
+MAX_DOCX_UNPACKED_SIZE = 50 * 1024 * 1024
+
+
 def _docx_text(content: bytes) -> str:
     # A .docx file is a zip archive; anything else (e.g. an old .doc renamed) is rejected.
     if not content.startswith(b"PK"):
         raise ResumeValidationError(
             "File does not look like a valid Word (.docx) document.", status_code=415
+        )
+    try:
+        with zipfile.ZipFile(BytesIO(content)) as archive:
+            unpacked = sum(info.file_size for info in archive.infolist())
+    except zipfile.BadZipFile:
+        raise ResumeValidationError(
+            "Could not read the Word document. It may be corrupted.", status_code=422
+        )
+    if unpacked > MAX_DOCX_UNPACKED_SIZE:
+        raise ResumeValidationError(
+            "This Word file is too large to read. Save it as PDF and try again.", status_code=413
         )
 
     try:
