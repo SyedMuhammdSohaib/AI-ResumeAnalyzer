@@ -2,6 +2,7 @@ import asyncio
 import logging
 import math
 import re
+import time
 from dataclasses import dataclass
 
 import groq
@@ -384,6 +385,50 @@ def _rate_limit_error(exc: Exception) -> AIServiceError:
 
 
 RATE_LIMIT_ERRORS = (groq.RateLimitError, openai.RateLimitError)
+
+
+MODEL_CHECK_TIMEOUT_SECONDS = 25
+
+
+def _check_problem(exc: Exception) -> tuple[str, str]:
+    """(status, message) for a model that failed the admin check."""
+    if isinstance(exc, RATE_LIMIT_ERRORS):
+        return "limited", "Rate limited right now. It works, but is busy or used up for today."
+    if isinstance(exc, (groq.NotFoundError, openai.NotFoundError)):
+        return "error", "Model not found. Check the model name."
+    if isinstance(exc, (groq.AuthenticationError, openai.AuthenticationError)):
+        return "error", "API key rejected. Check the key."
+    if isinstance(exc, (groq.PermissionDeniedError, openai.PermissionDeniedError)):
+        return "error", "This account can't use this model."
+    if isinstance(exc, asyncio.TimeoutError):
+        return "error", "No answer in time."
+    return "error", f"{type(exc).__name__}: {str(exc)[:200]}"
+
+
+async def check_models() -> list[dict]:
+    """Send a tiny prompt to every configured model, in fallback order, all at once."""
+    targets = _targets()
+
+    async def check(position: int, target: _Target) -> dict:
+        started = time.perf_counter()
+        try:
+            await asyncio.wait_for(
+                _llm(target, 0).ainvoke("Reply with the single word OK."),
+                timeout=MODEL_CHECK_TIMEOUT_SECONDS,
+            )
+            status, message = "ok", "Working."
+        except Exception as exc:  # every failure is reported, not raised
+            status, message = _check_problem(exc)
+        return {
+            "position": position,
+            "provider": target.provider,
+            "model": target.model,
+            "status": status,
+            "message": message,
+            "seconds": round(time.perf_counter() - started, 1),
+        }
+
+    return list(await asyncio.gather(*(check(i + 1, t) for i, t in enumerate(targets))))
 
 
 async def _run(build, inputs: dict, temperature: float = 0):

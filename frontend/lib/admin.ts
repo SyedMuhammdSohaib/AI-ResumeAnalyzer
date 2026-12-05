@@ -62,3 +62,15 @@ export const setBlocked = (token: string, userId: string, blocked: boolean) =>
 
 export const deleteUser = (token: string, userId: string) =>
   requestApi<{ deleted: boolean }>(`/admin/users/${userId}`, token, { method: "DELETE" });
+
+export interface ModelCheck {
+  position: number;
+  provider: string;
+  model: string;
+  status: "ok" | "limited" | "error";
+  message: string;
+  seconds: number;
+}
+
+export const checkModels = (token: string) =>
+  requestApi<ModelCheck[]>("/admin/models/check", token, { method: "POST" });

@@ -196,7 +196,7 @@ Auto-Improve asks the AI for the improved CV once and builds both the .docx and 
 
 ### Admin dashboard (optional)
 
-`/admin` shows sign-up and usage numbers, a 30-day sign-up chart and a searchable user list, where an admin can view a user's saved history, block or unblock them, or delete their account (which also deletes their history). Admins can't block or delete their own account.
+`/admin` shows sign-up and usage numbers, a 30-day sign-up chart and a searchable user list, where an admin can view a user's saved history, block or unblock them, or delete their account (which also deletes their history). Admins can't block or delete their own account. An **AI models** card checks every configured model (in fallback order) with a one-word prompt and shows which ones work, which are rate limited and which are misconfigured (wrong model name or API key); each check uses a little of that model's free limit, so it only runs when clicked.
 
 Add these to the **backend** Vercel project and redeploy:
 
