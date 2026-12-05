@@ -1,0 +1,208 @@
+"""Admin dashboard API. Every route requires a logged-in user whose email is in ADMIN_EMAILS."""
+import logging
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from typing import Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, HTTPException
+from pydantic import BaseModel
+
+from .config import ADMIN_EMAILS
+from .services import supabase_admin
+
+logger = logging.getLogger("resume-analyzer")
+router = APIRouter(prefix="/admin", tags=["admin"])
+
+SIGNUP_CHART_DAYS = 30
+
+
+class AdminUser(BaseModel):
+    id: str
+    email: str | None
+    name: str | None
+    provider: str
+    created_at: str
+    last_sign_in_at: str | None
+    confirmed: bool
+    blocked: bool
+    results: int
+    last_result_at: str | None
+
+
+class DayCount(BaseModel):
+    date: str
+    count: int
+
+
+class AdminStats(BaseModel):
+    total_users: int
+    new_7d: int
+    new_30d: int
+    active_7d: int
+    blocked: int
+    total_results: int
+    results_by_kind: dict[str, int]
+    providers: dict[str, int]
+    signups_by_day: list[DayCount]
+
+
+class AdminOverview(BaseModel):
+    generated_at: str
+    stats: AdminStats
+    users: list[AdminUser]
+
+
+class BlockRequest(BaseModel):
+    blocked: bool
+
+
+def _error(exc: supabase_admin.SupabaseAdminError) -> HTTPException:
+    logger.error("Admin Supabase call failed: %s", exc.message)
+    return HTTPException(status_code=exc.status_code, detail=exc.message)
+
+
+def _parse(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+async def _logged_in_user(authorization: str | None) -> dict[str, Any] | None:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return None
+    try:
+        return await supabase_admin.user_for_token(authorization[7:].strip())
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)
+
+
+def _is_admin(user: dict[str, Any] | None) -> bool:
+    # A confirmed email is required, so nobody can claim an admin address they don't own.
+    return bool(
+        user
+        and user.get("email_confirmed_at")
+        and (user.get("email") or "").lower() in ADMIN_EMAILS
+    )
+
+
+async def require_admin(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    if not supabase_admin.configured() or not ADMIN_EMAILS:
+        raise HTTPException(
+            status_code=503,
+            detail="The admin dashboard is not set up. Add SUPABASE_URL, "
+            "SUPABASE_SERVICE_ROLE_KEY and ADMIN_EMAILS to the backend.",
+        )
+    user = await _logged_in_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please log in again.")
+    if not _is_admin(user):
+        raise HTTPException(status_code=403, detail="This account is not an admin.")
+    return user
+
+
+@router.get("/me")
+async def me(authorization: str | None = Header(default=None)) -> dict[str, bool]:
+    """Whether the logged-in user is an admin. Never errors, so the UI can always ask."""
+    if not supabase_admin.configured() or not ADMIN_EMAILS:
+        return {"admin": False}
+    try:
+        return {"admin": _is_admin(await _logged_in_user(authorization))}
+    except HTTPException:
+        return {"admin": False}
+
+
+def _to_admin_user(user: dict[str, Any], results: Counter, last_result: dict, now: datetime):
+    meta = user.get("user_metadata") or {}
+    banned_until = _parse(user.get("banned_until"))
+    return AdminUser(
+        id=user["id"],
+        email=user.get("email"),
+        name=meta.get("full_name") or meta.get("name"),
+        provider=(user.get("app_metadata") or {}).get("provider") or "email",
+        created_at=user.get("created_at") or "",
+        last_sign_in_at=user.get("last_sign_in_at"),
+        confirmed=bool(user.get("email_confirmed_at")),
+        blocked=bool(banned_until and banned_until > now),
+        results=results.get(user["id"], 0),
+        last_result_at=last_result.get(user["id"]),
+    )
+
+
+@router.get("/overview", response_model=AdminOverview)
+async def overview(_: dict = Depends(require_admin)) -> AdminOverview:
+    try:
+        raw_users = await supabase_admin.list_users()
+        history = await supabase_admin.list_history_summary()
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)
+
+    now = datetime.now(timezone.utc)
+    results = Counter(row["user_id"] for row in history)
+    last_result: dict[str, str] = {}
+    for row in history:  # newest first
+        last_result.setdefault(row["user_id"], row["created_at"])
+
+    users = [_to_admin_user(u, results, last_result, now) for u in raw_users]
+    users.sort(key=lambda u: u.created_at, reverse=True)
+
+    def since(days: int, field: str) -> int:
+        cutoff = now - timedelta(days=days)
+        return sum(1 for u in users if (d := _parse(getattr(u, field))) and d >= cutoff)
+
+    today = now.date()
+    signups = Counter(d.date() for u in users if (d := _parse(u.created_at)))
+    days = [today - timedelta(days=i) for i in range(SIGNUP_CHART_DAYS - 1, -1, -1)]
+
+    stats = AdminStats(
+        total_users=len(users),
+        new_7d=since(7, "created_at"),
+        new_30d=since(30, "created_at"),
+        active_7d=since(7, "last_sign_in_at"),
+        blocked=sum(u.blocked for u in users),
+        total_results=len(history),
+        results_by_kind=dict(Counter(row["kind"] for row in history)),
+        providers=dict(Counter(u.provider for u in users)),
+        signups_by_day=[DayCount(date=d.isoformat(), count=signups.get(d, 0)) for d in days],
+    )
+    return AdminOverview(generated_at=now.isoformat(), stats=stats, users=users)
+
+
+@router.get("/users/{user_id}/history")
+async def history(user_id: UUID, _: dict = Depends(require_admin)) -> list[dict[str, Any]]:
+    try:
+        return await supabase_admin.user_history(str(user_id))
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)
+
+
+def _not_self(user_id: UUID, admin: dict[str, Any]) -> None:
+    if str(user_id) == admin.get("id"):
+        raise HTTPException(status_code=400, detail="You can't do this to your own admin account.")
+
+
+@router.post("/users/{user_id}/block")
+async def block(
+    user_id: UUID, body: BlockRequest, admin: dict = Depends(require_admin)
+) -> dict[str, bool]:
+    _not_self(user_id, admin)
+    try:
+        await supabase_admin.set_banned(str(user_id), body.blocked)
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)
+    logger.info("Admin %s set blocked=%s for user %s", admin.get("email"), body.blocked, user_id)
+    return {"blocked": body.blocked}
+
+
+@router.delete("/users/{user_id}")
+async def delete(user_id: UUID, admin: dict = Depends(require_admin)) -> dict[str, bool]:
+    _not_self(user_id, admin)
+    try:
+        await supabase_admin.delete_user(str(user_id))
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)
+    logger.info("Admin %s deleted user %s", admin.get("email"), user_id)
+    return {"deleted": True}

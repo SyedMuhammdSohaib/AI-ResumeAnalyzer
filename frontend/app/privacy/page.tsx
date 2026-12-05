@@ -92,6 +92,11 @@ export default function PrivacyPage() {
           you marketing email. Supabase sends account emails, such as sign-up confirmation and
           password reset links. Your login session is kept in your browser until you log out.
         </p>
+        <p>
+          The site owner can see account details (name, email, sign-in method, sign-up and last
+          login dates) and saved History in an admin dashboard. This is used only to run the
+          service, deal with abuse and delete accounts on request.
+        </p>
       </section>
 
       <section className="card policy">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { isAdmin } from "@/lib/admin";
 import { TOOLS } from "@/lib/tools";
 import { displayName, useAuth } from "./AuthContext";
 
@@ -132,7 +133,18 @@ export default function NavBar() {
 }
 
 function AccountBox() {
-  const { enabled, loading, user, signOut } = useAuth();
+  const { enabled, loading, user, accessToken, signOut } = useAuth();
+  const pathname = usePathname();
+  const [admin, setAdmin] = useState(false);
+  const userId = user?.id ?? null;
+
+  // Ask the backend once per login whether to show the Admin link.
+  useEffect(() => {
+    setAdmin(false);
+    if (userId && accessToken) void isAdmin(accessToken).then(setAdmin);
+    // Keyed on the user id: the token changes on every refresh, the user doesn't.
+  }, [userId]);
+
   if (!enabled || loading) return null;
 
   if (!user) {
@@ -160,6 +172,11 @@ function AccountBox() {
           {user.email && user.email !== name && <span className="muted">{user.email}</span>}
         </div>
       </div>
+      {admin && (
+        <Link href="/admin" className={`nav-link${pathname === "/admin" ? " active" : ""}`}>
+          Admin dashboard
+        </Link>
+      )}
       <button type="button" className="ghost account-logout" onClick={signOut}>
         Log out
       </button>

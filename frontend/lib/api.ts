@@ -1,8 +1,7 @@
 // Base URL of the backend API.
 // Configure it per environment with NEXT_PUBLIC_API_URL
 // (e.g. your Render URL in production). Falls back to local dev.
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 export const MAX_FILE_SIZE_MB = 5;
 
@@ -60,6 +59,29 @@ export async function postApi<T>(path: string, body: FormData | object): Promise
 /** POST to the API and return the response body as a file (Blob). */
 export async function postApiBlob(path: string, body: FormData | object): Promise<Blob> {
   return (await post(path, body)).blob();
+}
+
+/** Call an API route that needs the logged-in user's token, and return parsed JSON. */
+export async function requestApi<T>(
+  path: string,
+  token: string,
+  init: { method?: "GET" | "POST" | "DELETE"; body?: object } = {},
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: init.method ?? "GET",
+      body: init.body ? JSON.stringify(init.body) : undefined,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+      },
+    });
+  } catch {
+    throw new Error(OFFLINE_ERROR);
+  }
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as T;
 }
 
 /** Ask the browser to save a Blob as a file. */
