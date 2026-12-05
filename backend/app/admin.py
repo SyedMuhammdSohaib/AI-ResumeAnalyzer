@@ -9,8 +9,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from .config import ADMIN_EMAILS
-from .services import supabase_admin
-from .services.analyzer import check_models
+from .services import app_settings, supabase_admin
+from .services.analyzer import (
+    MODEL_ORDER_SETTING,
+    apply_model_order,
+    check_models,
+    configured_targets,
+)
 
 logger = logging.getLogger("resume-analyzer")
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -209,13 +214,93 @@ async def delete(user_id: UUID, admin: dict = Depends(require_admin)) -> dict[st
     return {"deleted": True}
 
 
+class ModelUsage(BaseModel):
+    requests_limit: int
+    requests_remaining: int
+    requests_reset: str
+    tokens_limit: int
+    tokens_remaining: int
+    tokens_reset: str
+
+
 class ModelCheck(BaseModel):
-    position: int
+    id: str
     provider: str
     model: str
+    enabled: bool
     status: str  # "ok", "limited" or "error"
     message: str
     seconds: float
+    usage: ModelUsage | None = None
+
+
+class ModelEntry(BaseModel):
+    id: str
+    provider: str
+    model: str
+    enabled: bool
+
+
+class ModelSettings(BaseModel):
+    models: list[ModelEntry]
+    customized: bool
+
+
+class ModelOrderRequest(BaseModel):
+    order: list[str]
+    disabled: list[str] = []
+
+
+async def _model_settings() -> ModelSettings:
+    try:
+        configured = configured_targets()
+    except RuntimeError as exc:  # e.g. GROQ_API_KEY or GROQ_MODEL missing
+        raise HTTPException(status_code=503, detail=str(exc))
+    saved = await app_settings.get(MODEL_ORDER_SETTING)
+    active = apply_model_order(configured, saved)
+    ordered = active + [t for t in configured if t not in active]
+    return ModelSettings(
+        models=[
+            ModelEntry(id=str(t), provider=t.provider, model=t.model, enabled=t in active)
+            for t in ordered
+        ],
+        customized=bool(saved),
+    )
+
+
+@router.get("/models", response_model=ModelSettings)
+async def models(_: dict = Depends(require_admin)) -> ModelSettings:
+    """The AI models the app uses, in order, as set in the environment and by admins."""
+    return await _model_settings()
+
+
+@router.put("/models", response_model=ModelSettings)
+async def save_models(
+    body: ModelOrderRequest, admin: dict = Depends(require_admin)
+) -> ModelSettings:
+    """Change which model is tried first (and next), or turn models off, without a redeploy."""
+    try:
+        known = {str(t) for t in configured_targets()}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    unknown = [i for i in body.order + body.disabled if i not in known]
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"Unknown models: {', '.join(unknown)}")
+    if known and known <= set(body.disabled):
+        raise HTTPException(status_code=422, detail="Keep at least one model turned on.")
+    try:
+        await app_settings.put(
+            MODEL_ORDER_SETTING, {"order": body.order, "disabled": sorted(set(body.disabled))}
+        )
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)
+    logger.info(
+        "Admin %s set the model order to %s (off: %s)",
+        admin.get("email"),
+        body.order,
+        body.disabled,
+    )
+    return await _model_settings()
 
 
 @router.post("/models/check", response_model=list[ModelCheck])

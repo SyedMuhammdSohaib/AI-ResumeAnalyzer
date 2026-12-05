@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass
 
 import groq
+import httpx
 import openai
 
 from langchain_core.output_parsers import StrOutputParser
@@ -13,6 +14,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_groq import ChatGroq
 from langchain_openai import ChatOpenAI
 
+from . import app_settings
 from ..config import (
     GEMINI_API_KEY,
     GEMINI_MODEL,
@@ -277,8 +279,9 @@ class _Target:
         return f"{self.provider}:{self.model}"
 
 
-def _targets() -> list[_Target]:
-    """Models to try in order: GROQ_MODEL, the Groq fallbacks, then Gemini and OpenRouter."""
+def configured_targets() -> list[_Target]:
+    """Every model set up in the environment, in the default order: GROQ_MODEL, the Groq
+    fallbacks, then Gemini and OpenRouter."""
     if not GROQ_API_KEY:
         raise RuntimeError("GROQ_API_KEY is not set. Add it to backend/.env")
     if not GROQ_MODEL:
@@ -292,6 +295,27 @@ def _targets() -> list[_Target]:
     if OPENROUTER_API_KEY and OPENROUTER_MODEL:
         targets.append(_Target("openrouter", OPENROUTER_MODEL))
     return targets
+
+
+MODEL_ORDER_SETTING = "model_order"
+
+
+def apply_model_order(configured: list[_Target], saved: dict | None) -> list[_Target]:
+    """Put the configured models in the order an admin saved, without the ones they turned
+    off. Models added to the environment later go at the end. Saved entries for models that
+    are no longer configured are ignored, and if everything is off the default order is used,
+    so the app is never left without a model."""
+    if not saved:
+        return configured
+    by_id = {str(t): t for t in configured}
+    ordered = [by_id[i] for i in saved.get("order", []) if i in by_id]
+    ordered += [t for t in configured if t not in ordered]
+    disabled = set(saved.get("disabled", []))
+    return [t for t in ordered if str(t) not in disabled] or configured
+
+
+async def _targets() -> list[_Target]:
+    return apply_model_order(configured_targets(), await app_settings.get(MODEL_ORDER_SETTING))
 
 
 class _CompatChat(ChatOpenAI):
@@ -400,42 +424,95 @@ def _check_problem(exc: Exception) -> tuple[str, str]:
         return "error", "API key rejected. Check the key."
     if isinstance(exc, (groq.PermissionDeniedError, openai.PermissionDeniedError)):
         return "error", "This account can't use this model."
-    if isinstance(exc, asyncio.TimeoutError):
+    if isinstance(exc, (asyncio.TimeoutError, httpx.TimeoutException)):
         return "error", "No answer in time."
     return "error", f"{type(exc).__name__}: {str(exc)[:200]}"
 
 
-async def check_models() -> list[dict]:
-    """Send a tiny prompt to every configured model, in fallback order, all at once."""
-    targets = _targets()
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+CHECK_PROMPT = "Reply with the single word OK."
 
-    async def check(position: int, target: _Target) -> dict:
+
+def _groq_usage(headers) -> dict | None:
+    """Groq's rate-limit headers: requests are per day, tokens per minute."""
+    try:
+        return {
+            "requests_limit": int(headers["x-ratelimit-limit-requests"]),
+            "requests_remaining": int(headers["x-ratelimit-remaining-requests"]),
+            "requests_reset": headers.get("x-ratelimit-reset-requests", ""),
+            "tokens_limit": int(headers["x-ratelimit-limit-tokens"]),
+            "tokens_remaining": int(headers["x-ratelimit-remaining-tokens"]),
+            "tokens_reset": headers.get("x-ratelimit-reset-tokens", ""),
+        }
+    except (KeyError, ValueError):
+        return None
+
+
+async def _check_groq(model: str) -> tuple[str, str, dict | None]:
+    """Call Groq directly so its rate-limit headers (today's usage) can be read."""
+    async with httpx.AsyncClient(timeout=MODEL_CHECK_TIMEOUT_SECONDS) as client:
+        response = await client.post(
+            GROQ_CHAT_URL,
+            headers={"Authorization": f"Bearer {GROQ_API_KEY}"},
+            json={
+                "model": model,
+                "messages": [{"role": "user", "content": CHECK_PROMPT}],
+                "max_tokens": 5,
+            },
+        )
+    usage = _groq_usage(response.headers)
+    if response.status_code == 200:
+        return "ok", "Working.", usage
+    if response.status_code == 429:
+        return "limited", "Rate limited right now. It works, but is busy or used up.", usage
+    if response.status_code == 404:
+        return "error", "Model not found. Check the model name.", None
+    if response.status_code == 401:
+        return "error", "API key rejected. Check the key.", None
+    if response.status_code == 403:
+        return "error", "This account can't use this model.", None
+    return "error", f"Groq answered {response.status_code}: {response.text[:200]}", usage
+
+
+async def check_models() -> list[dict]:
+    """Send a tiny prompt to every configured model at once, in the order the app uses them
+    (turned-off models last), with today's usage where the provider reports it."""
+    configured = configured_targets()
+    active = await _targets()
+    ordered = active + [t for t in configured if t not in active]
+
+    async def check(target: _Target) -> dict:
         started = time.perf_counter()
+        usage = None
         try:
-            await asyncio.wait_for(
-                _llm(target, 0).ainvoke("Reply with the single word OK."),
-                timeout=MODEL_CHECK_TIMEOUT_SECONDS,
-            )
-            status, message = "ok", "Working."
+            if target.provider == "groq":
+                status, message, usage = await _check_groq(target.model)
+            else:
+                await asyncio.wait_for(
+                    _llm(target, 0).ainvoke(CHECK_PROMPT), timeout=MODEL_CHECK_TIMEOUT_SECONDS
+                )
+                status, message = "ok", "Working."
         except Exception as exc:  # every failure is reported, not raised
             status, message = _check_problem(exc)
         return {
-            "position": position,
+            "id": str(target),
             "provider": target.provider,
             "model": target.model,
+            "enabled": target in active,
             "status": status,
             "message": message,
             "seconds": round(time.perf_counter() - started, 1),
+            "usage": usage,
         }
 
-    return list(await asyncio.gather(*(check(i + 1, t) for i, t in enumerate(targets))))
+    return list(await asyncio.gather(*(check(t) for t in ordered)))
 
 
 async def _run(build, inputs: dict, temperature: float = 0):
     """Run the chain build(llm) makes on the first model, moving down the list of fallback
     models whenever one is rate limited."""
     rate_limited: Exception | None = None
-    for target in _targets():
+    for target in await _targets():
         try:
             chain = build(_llm(target, temperature))
             result = await asyncio.wait_for(chain.ainvoke(inputs), timeout=AI_TIMEOUT_SECONDS)

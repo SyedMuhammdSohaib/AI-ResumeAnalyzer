@@ -1575,9 +1575,64 @@ body {
   overflow-wrap: anywhere;
 }
 
+.model-check-detail {
+  flex: 2 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
 .model-check-message {
-  flex: 2 1 240px;
   font-size: 0.9rem;
+}
+
+.model-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+
+.model-usage .track {
+  height: 8px;
+}
+
+.model-usage-none {
+  font-size: 0.82rem;
+}
+
+.model-check.is-off {
+  opacity: 0.6;
+}
+
+.model-controls {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 0 300px;
+}
+
+@media (max-width: 860px) {
+  .model-controls {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+}
+
+.model-warning {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--amber);
+  background: rgba(245, 181, 68, 0.1);
+  border: 1px solid rgba(245, 181, 68, 0.4);
+}
+
+.model-notice {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--accent-2);
 }
 
 .model-check.is-limited .model-check-message {

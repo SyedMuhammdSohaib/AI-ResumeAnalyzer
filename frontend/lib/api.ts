@@ -75,7 +75,7 @@ export async function postApiBlob(path: string, body: FormData | object): Promis
 export async function requestApi<T>(
   path: string,
   token: string,
-  init: { method?: "GET" | "POST" | "DELETE"; body?: object } = {},
+  init: { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: object } = {},
 ): Promise<T> {
   let response: Response;
   try {

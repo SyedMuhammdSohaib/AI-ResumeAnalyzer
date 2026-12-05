@@ -63,14 +63,42 @@ export const setBlocked = (token: string, userId: string, blocked: boolean) =>
 export const deleteUser = (token: string, userId: string) =>
   requestApi<{ deleted: boolean }>(`/admin/users/${userId}`, token, { method: "DELETE" });
 
+export interface ModelUsage {
+  requests_limit: number;
+  requests_remaining: number;
+  requests_reset: string;
+  tokens_limit: number;
+  tokens_remaining: number;
+  tokens_reset: string;
+}
+
 export interface ModelCheck {
-  position: number;
+  id: string;
   provider: string;
   model: string;
+  enabled: boolean;
   status: "ok" | "limited" | "error";
   message: string;
   seconds: number;
+  usage: ModelUsage | null;
 }
+
+export interface ModelEntry {
+  id: string;
+  provider: string;
+  model: string;
+  enabled: boolean;
+}
+
+export interface ModelSettings {
+  models: ModelEntry[];
+  customized: boolean;
+}
+
+export const getModels = (token: string) => requestApi<ModelSettings>("/admin/models", token);
+
+export const saveModels = (token: string, order: string[], disabled: string[]) =>
+  requestApi<ModelSettings>("/admin/models", token, { method: "PUT", body: { order, disabled } });
 
 export const checkModels = (token: string) =>
   requestApi<ModelCheck[]>("/admin/models/check", token, { method: "POST" });
