@@ -196,7 +196,10 @@ Auto-Improve asks the AI for the improved CV once and builds both the .docx and 
 
 ### Admin dashboard (optional)
 
-`/admin` shows sign-up and usage numbers, a 30-day sign-up chart and a searchable user list, where an admin can view a user's saved history, block or unblock them, or delete their account (which also deletes their history). Admins can't block or delete their own account. An **AI models** card checks every configured model (in fallback order) with a one-word prompt and shows which ones work, which are rate limited and which are misconfigured (wrong model name or API key); each check uses a little of that model's free limit, so it only runs when clicked.
+`/admin` shows sign-up and usage numbers, a 30-day sign-up chart and a searchable user list, where an admin can view a user's saved history, block or unblock them, or delete their account (which also deletes their history). Admins can't block or delete their own account. An **AI models** card manages the fallback list:
+
+- **Check usage** sends a one-word prompt to every configured model and shows which ones work, which are rate limited and which are misconfigured (wrong model name or API key). For Groq models it also shows the share of today's requests already used and when it resets, read from Groq's rate-limit headers. Gemini and OpenRouter don't report usage. Each check uses a little of each model's free limit, so it only runs when clicked. A warning appears when the main model has used 80% of today's requests.
+- **Reorder and turn off models** (↑ ↓, Make main, Turn off/on, Save order) to switch to another model before the main one runs out, without a redeploy. The order is saved in Supabase, so run [`supabase/settings.sql`](supabase/settings.sql) once. Every server picks it up within about 30 seconds. Models are still added or removed with the environment variables; new ones go to the end of a saved order. "Reset to default order" goes back to the environment's order.
 
 Add these to the **backend** Vercel project and redeploy:
 

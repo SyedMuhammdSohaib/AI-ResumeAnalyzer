@@ -1,4 +1,5 @@
 """Server-side calls to Supabase for the admin dashboard, using the service role key."""
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -155,3 +156,32 @@ async def refund_ai_credit(key: str) -> None:
         headers=_service_headers(),
     )
     _check(response, "give back the AI request")
+
+
+async def get_setting(key: str):
+    """A value from app_settings (supabase/settings.sql), or None if unset or no table."""
+    response = await _request(
+        "GET",
+        "/rest/v1/app_settings",
+        params={"select": "value", "key": f"eq.{key}"},
+        headers=_service_headers(),
+    )
+    if response.status_code == 404:
+        return None
+    _check(response, "read settings")
+    rows = response.json()
+    return rows[0]["value"] if rows else None
+
+
+async def put_setting(key: str, value) -> None:
+    response = await _request(
+        "POST",
+        "/rest/v1/app_settings",
+        json={"key": key, "value": value, "updated_at": datetime.now(timezone.utc).isoformat()},
+        headers={**_service_headers(), "Prefer": "resolution=merge-duplicates"},
+    )
+    if response.status_code == 404:
+        raise SupabaseAdminError(
+            "The settings table is missing. Run supabase/settings.sql in Supabase.", 503
+        )
+    _check(response, "save settings")

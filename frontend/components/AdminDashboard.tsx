@@ -6,6 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   checkModels,
   deleteUser,
+  getModels,
+  saveModels,
   getOverview,
   getUserHistory,
   setBlocked,
@@ -13,6 +15,7 @@ import {
   type AdminOverview,
   type AdminUser,
   type ModelCheck,
+  type ModelEntry,
 } from "@/lib/admin";
 import type { InterviewPrep, ResumeAnalysis, SkillRoadmap } from "@/lib/types";
 import { useAuth } from "./AuthContext";
@@ -128,7 +131,7 @@ export default function AdminDashboard() {
 
       <Stats stats={data.stats} />
       <SignupChart days={data.stats.signups_by_day} />
-      <ModelsCheck token={accessToken!} />
+      <ModelsManager token={accessToken!} />
 
       <section className="card">
         <div className="admin-users-head">
@@ -421,66 +424,237 @@ const STATUS_ICONS: Record<ModelCheck["status"], string> = {
   error: "❌",
 };
 
-function ModelsCheck({ token }: { token: string }) {
-  const [rows, setRows] = useState<ModelCheck[] | null>(null);
-  const [checking, setChecking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+// When the main model has used this share of today's requests, suggest switching.
+const SWITCH_WARNING_PERCENT = 80;
 
-  async function run() {
-    setChecking(true);
+function usedPercent(check: ModelCheck | undefined): number | null {
+  const u = check?.usage;
+  if (!u || !u.requests_limit) return null;
+  return Math.round(((u.requests_limit - u.requests_remaining) / u.requests_limit) * 100);
+}
+
+function ModelsManager({ token }: { token: string }) {
+  const [rows, setRows] = useState<ModelEntry[] | null>(null);
+  const [saved, setSaved] = useState<ModelEntry[] | null>(null);
+  const [customized, setCustomized] = useState(false);
+  const [checks, setChecks] = useState<Record<string, ModelCheck> | null>(null);
+  const [busy, setBusy] = useState<"check" | "save" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    getModels(token).then(
+      (data) => {
+        setRows(data.models);
+        setSaved(data.models);
+        setCustomized(data.customized);
+      },
+      (err: Error) => setError(err.message),
+    );
+    // Loaded once; the token changes on every refresh.
+  }, []);
+
+  if (!rows) {
+    return (
+      <section className="card">
+        <h2>AI models</h2>
+        {error ? (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        ) : (
+          <p className="status">
+            <span className="spinner" /> Loading models…
+          </p>
+        )}
+      </section>
+    );
+  }
+
+  const dirty = JSON.stringify(rows) !== JSON.stringify(saved);
+  const mainId = rows.find((r) => r.enabled)?.id;
+  const mainUsed = mainId ? usedPercent(checks?.[mainId]) : null;
+
+  function move(index: number, to: number) {
+    setRows((prev) => {
+      if (!prev || to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      const [row] = next.splice(index, 1);
+      next.splice(to, 0, row);
+      return next;
+    });
+    setNotice(null);
+  }
+
+  function toggle(id: string) {
+    setRows((prev) => prev?.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)) ?? null);
+    setNotice(null);
+  }
+
+  async function save(reset = false) {
+    if (!rows) return;
+    setBusy("save");
     setError(null);
     try {
-      setRows(await checkModels(token));
+      const data = reset
+        ? await saveModels(token, [], [])
+        : await saveModels(
+            token,
+            rows.map((r) => r.id),
+            rows.filter((r) => !r.enabled).map((r) => r.id),
+          );
+      setRows(data.models);
+      setSaved(data.models);
+      setCustomized(data.customized && !reset);
+      setNotice(
+        reset
+          ? "Back to the default order from the server settings."
+          : "Saved. All servers use the new order within about 30 seconds.",
+      );
     } catch (err) {
       setError((err as Error).message);
     } finally {
-      setChecking(false);
+      setBusy(null);
     }
   }
 
-  const working = rows?.filter((r) => r.status === "ok").length ?? 0;
+  async function check() {
+    setBusy("check");
+    setError(null);
+    try {
+      const results = await checkModels(token);
+      setChecks(Object.fromEntries(results.map((r) => [r.id, r])));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const enabledCount = rows.filter((r) => r.enabled).length;
 
   return (
     <section className="card">
       <div className="admin-users-head">
         <h2>AI models</h2>
-        <button type="button" className="secondary" onClick={run} disabled={checking}>
-          {checking ? "Checking…" : rows ? "Check again" : "Check models"}
-        </button>
+        <div className="actions">
+          <button type="button" className="secondary" onClick={check} disabled={busy !== null}>
+            {busy === "check" ? "Checking…" : "Check usage"}
+          </button>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => save()}
+            disabled={!dirty || busy !== null}
+          >
+            {busy === "save" ? "Saving…" : "Save order"}
+          </button>
+        </div>
       </div>
       <p className="muted model-check-hint">
-        Sends a one-word question to every model, in the order the app falls back through them. Each
-        check uses a little of that model&rsquo;s free limit.
+        The app tries these from top to bottom and moves on when one is rate limited. Move a model
+        up to make it the main one, or turn it off. No redeploy needed. &ldquo;Check usage&rdquo;
+        sends a one-word question to each model, which uses a little of its free limit.
       </p>
+      {mainUsed !== null && mainUsed >= SWITCH_WARNING_PERCENT && (
+        <p className="model-warning" role="status">
+          The main model has used {mainUsed}% of today&rsquo;s requests. Consider moving another
+          working model to the top.
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      {rows && (
-        <>
-          <p className="model-check-summary">
-            {working} of {rows.length} working
-          </p>
-          <ol className="model-checks">
-            {rows.map((row) => (
-              <li key={row.position} className={`model-check is-${row.status}`}>
-                <span className="model-check-icon" aria-hidden="true">
-                  {STATUS_ICONS[row.status]}
-                </span>
-                <div className="model-check-info">
-                  <strong>
-                    {row.position}. {PROVIDER_LABELS[row.provider] ?? row.provider}
-                    {row.position === 1 ? " (main)" : ""}
-                  </strong>
-                  <code>{row.model}</code>
-                </div>
-                <span className="model-check-message">{row.message}</span>
-                <span className="muted model-check-time">{row.seconds}s</span>
-              </li>
-            ))}
-          </ol>
-        </>
+      {notice && <p className="model-notice">{notice}</p>}
+      {dirty && <p className="model-notice">You have unsaved changes.</p>}
+
+      <ol className="model-checks">
+        {rows.map((row, index) => {
+          const result = checks?.[row.id];
+          const used = usedPercent(result);
+          const isMain = row.id === mainId;
+          return (
+            <li
+              key={row.id}
+              className={`model-check${result ? ` is-${result.status}` : ""}${row.enabled ? "" : " is-off"}`}
+            >
+              <span className="model-check-icon" aria-hidden="true">
+                {result ? STATUS_ICONS[result.status] : "•"}
+              </span>
+              <div className="model-check-info">
+                <strong>
+                  {index + 1}. {PROVIDER_LABELS[row.provider] ?? row.provider}
+                  {isMain && <span className="pill">Main</span>}
+                  {!row.enabled && <span className="pill warn">Off</span>}
+                </strong>
+                <code>{row.model}</code>
+              </div>
+              <div className="model-check-detail">
+                {result && <span className="model-check-message">{result.message}</span>}
+                {result?.usage && used !== null && (
+                  <div className="model-usage">
+                    <div className="track">
+                      <div
+                        className={`fill${used >= SWITCH_WARNING_PERCENT ? " low" : used >= 50 ? " mid" : " good"}`}
+                        style={{ width: `${used}%` }}
+                      />
+                    </div>
+                    <span className="muted">
+                      {used}% of today&rsquo;s {result.usage.requests_limit.toLocaleString()}{" "}
+                      requests used · resets in {result.usage.requests_reset || "—"}
+                    </span>
+                  </div>
+                )}
+                {result && !result.usage && result.status !== "error" && (
+                  <span className="muted model-usage-none">
+                    {PROVIDER_LABELS[row.provider] ?? row.provider} doesn&rsquo;t report usage.
+                  </span>
+                )}
+              </div>
+              <div className="actions model-controls">
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => move(index, index - 1)}
+                  disabled={index === 0}
+                  aria-label={`Move ${row.model} up`}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => move(index, index + 1)}
+                  disabled={index === rows.length - 1}
+                  aria-label={`Move ${row.model} down`}
+                >
+                  ↓
+                </button>
+                {!isMain && row.enabled && (
+                  <button type="button" className="ghost" onClick={() => move(index, 0)}>
+                    Make main
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="ghost"
+                  onClick={() => toggle(row.id)}
+                  disabled={row.enabled && enabledCount === 1}
+                  aria-pressed={row.enabled}
+                >
+                  {row.enabled ? "Turn off" : "Turn on"}
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {customized && !dirty && (
+        <button type="button" className="ghost" onClick={() => save(true)} disabled={busy !== null}>
+          Reset to default order
+        </button>
       )}
     </section>
   );
