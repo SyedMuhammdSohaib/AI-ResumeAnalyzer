@@ -20,6 +20,12 @@ alter table public.history drop constraint if exists history_kind_check;
 alter table public.history add constraint history_kind_check
   check (kind in ('analysis', 'roadmap', 'interview'));
 
+-- Caps each saved result, so nobody can fill the database by calling the API directly.
+-- Real results are a few KB; 200 KB leaves plenty of room.
+alter table public.history drop constraint if exists history_result_size_check;
+alter table public.history add constraint history_result_size_check
+  check (octet_length(result::text) <= 200000);
+
 -- Newer Supabase projects do not grant table access to API roles automatically.
 -- Logged-in users get exactly what the app needs; logged-out (anon) users get nothing.
 grant select, insert, delete on public.history to authenticated;
