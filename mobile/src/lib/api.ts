@@ -105,8 +105,9 @@ async function post(path: string, body: FormData | object): Promise<Response> {
       headers,
       body: isForm ? body : JSON.stringify(body),
     });
-  } catch {
-    throw new Error(OFFLINE_ERROR);
+  } catch (err) {
+    // Keep the real reason too: a file that cannot be read also ends up here.
+    throw new Error(`${OFFLINE_ERROR} (${(err as Error).message})`);
   }
   if (!response.ok) throw new Error(await readError(response));
   return response;
@@ -146,8 +147,9 @@ export async function requestApi<T>(
       headers,
       body: options.body ? JSON.stringify(options.body) : undefined,
     });
-  } catch {
-    throw new Error(OFFLINE_ERROR);
+  } catch (err) {
+    // Keep the real reason too: a file that cannot be read also ends up here.
+    throw new Error(`${OFFLINE_ERROR} (${(err as Error).message})`);
   }
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as T;

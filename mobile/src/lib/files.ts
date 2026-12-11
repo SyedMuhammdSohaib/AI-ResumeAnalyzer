@@ -3,6 +3,7 @@
 // files, so the browser's File and a normal download are used instead.
 import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
+import * as LegacyFileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { useCallback, useRef, useState } from "react";
 import { Platform } from "react-native";
@@ -42,7 +43,11 @@ export async function pickResume(): Promise<PickResult> {
   try {
     const picked = await DocumentPicker.getDocumentAsync({
       type: DOCUMENT_TYPES,
-      copyToCacheDirectory: true,
+      // Android: no picker copy. Its copy lands in cacheDir/DocumentPicker, which in
+      // Expo Go is outside the app's own folders, so it cannot be read ("Missing READ
+      // permission"). The content:// uri it returns instead can be read.
+      // iOS: the picker's copy sits inside the app's sandbox and is readable.
+      copyToCacheDirectory: Platform.OS !== "android",
     });
     // Cancelled: go back quietly.
     if (picked.canceled || picked.assets.length === 0) return null;
@@ -76,16 +81,43 @@ async function keepPickedFile(
   }
 
   try {
+    // Keep the original name: the backend tells PDF from DOCX by the extension.
     const target = new File(
       Paths.cache,
       "resume",
       asset.name.replace(/[\\/]/g, "_"),
     );
     target.create({ intermediates: true, overwrite: true });
-    await new File(asset.uri).copy(target, { overwrite: true });
+    await copyPicked(asset.uri, target);
     return { file: { uri: target.uri, name: asset.name, size: asset.size } };
   } catch (err) {
     return { error: `Could not read the file: ${(err as Error).message}` };
+  }
+}
+
+/**
+ * Copies the picked file into the app's own cache. A content:// uri (Android) is read
+ * through the content resolver: first with the File API, then with the legacy
+ * copyAsync, which opens it with openInputStream and works in Expo Go too.
+ */
+async function copyPicked(uri: string, target: File): Promise<void> {
+  const scheme = uri.split(":")[0];
+  let first: string;
+  try {
+    await new File(uri).copy(target, { overwrite: true });
+    return;
+  } catch (err) {
+    first = (err as Error).message;
+  }
+  if (scheme !== "content") {
+    throw new Error(`[${scheme}] ${first}`);
+  }
+  try {
+    await LegacyFileSystem.copyAsync({ from: uri, to: target.uri });
+  } catch (err) {
+    throw new Error(
+      `[content] File API: ${first} | legacy copy: ${(err as Error).message}`,
+    );
   }
 }
 
