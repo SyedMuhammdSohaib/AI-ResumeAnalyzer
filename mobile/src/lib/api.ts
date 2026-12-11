@@ -3,6 +3,8 @@
 // so restart `npx expo start` after changing it.
 import { File } from "expo-file-system";
 
+import { supabase } from "./supabase";
+
 export const API_BASE = (
   process.env.EXPO_PUBLIC_API_URL ?? "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
@@ -83,12 +85,15 @@ async function readError(response: Response): Promise<string> {
   return detail;
 }
 
-// The logged-in user's token, sent with tool requests so the backend applies the
-// logged-in daily limit instead of the guest one. Set by AuthProvider.
-let loginToken: string | null = null;
-
-export function setLoginToken(token: string | null): void {
-  loginToken = token;
+/**
+ * The logged-in user's token, sent with every tool request so the backend applies the
+ * logged-in daily limit instead of the guest one. getSession() refreshes an expired
+ * token first (e.g. after the app sat in the background), so the token is never stale.
+ */
+export async function currentAccessToken(): Promise<string | null> {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
 }
 
 async function post(path: string, body: FormData | object): Promise<Response> {
@@ -97,7 +102,8 @@ async function post(path: string, body: FormData | object): Promise<Response> {
   const headers: Record<string, string> = isForm
     ? {}
     : { "Content-Type": "application/json" };
-  if (loginToken) headers.Authorization = `Bearer ${loginToken}`;
+  const token = await currentAccessToken();
+  if (token) headers.Authorization = `Bearer ${token}`;
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -131,7 +137,7 @@ export async function postApiBytes(
 
 /**
  * JSON request with an explicit login token, for the admin routes. The token is passed in
- * (not read from setLoginToken) so a call made right after login already has it.
+ * (the caller already holds it from useAuth).
  */
 export async function requestApi<T>(
   path: string,

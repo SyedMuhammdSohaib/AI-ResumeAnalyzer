@@ -21,8 +21,10 @@ export const supabase: SupabaseClient | null =
           storage: AsyncStorage,
           autoRefreshToken: true,
           persistSession: true,
-          // No OAuth redirects come back into the app yet (Google login is a later step).
+          // Google login comes back as ?code=… and googleAuth.ts exchanges it itself.
           detectSessionInUrl: false,
+          // PKCE: the code is useless without the verifier this app kept in storage.
+          flowType: "pkce",
         },
       })
     : null;

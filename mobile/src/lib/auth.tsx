@@ -2,7 +2,6 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 
-import { setLoginToken } from "./api";
 import { supabase } from "./supabase";
 
 type AuthState = {
@@ -30,9 +29,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [guest, setGuest] = useState(false);
   const user = session?.user ?? null;
   const accessToken = session?.access_token ?? null;
-
-  // Sent with tool requests so the backend applies the logged-in daily limit.
-  useEffect(() => setLoginToken(accessToken), [accessToken]);
 
   useEffect(() => {
     if (!supabase) return;

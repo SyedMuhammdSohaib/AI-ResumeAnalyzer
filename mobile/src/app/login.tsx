@@ -33,12 +33,9 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
 
   // On success the session changes and the root layout opens Home by itself.
+  // Without keys the notice above the button already says so; no second copy as an error.
   async function logIn() {
-    if (!supabase) {
-      setError(NOT_SET_UP);
-      return;
-    }
-    if (busy) return;
+    if (!supabase || busy) return;
     if (!email.trim() || !password) {
       setError("Enter your email and password.");
       return;
@@ -51,11 +48,7 @@ export default function LoginScreen() {
   }
 
   async function google() {
-    if (!supabase) {
-      setError(NOT_SET_UP);
-      return;
-    }
-    if (busy) return;
+    if (!supabase || busy) return;
     setBusy("google");
     setError(null);
     setError(await signInWithGoogle());
