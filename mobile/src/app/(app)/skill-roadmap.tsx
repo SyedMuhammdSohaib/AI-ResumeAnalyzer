@@ -1,8 +1,7 @@
 // Skill Roadmap. No design file: built from the Analyze / Auto-Improve designs' parts.
 // The roadmap opens on this same screen with a back button (Android back works too) and a
 // share button. Every result is saved to History.
-import { Drawer } from "expo-router/drawer";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, Stack } from "expo-router";
 import {
   ArrowLeft,
   ChartNoAxesColumnIncreasing,
@@ -20,7 +19,7 @@ import {
   View,
 } from "react-native";
 
-import { HeaderButton } from "@/components/AppDrawer";
+import { HeaderButton } from "@/components/AppHeader";
 import {
   Field,
   FieldLabel,
@@ -97,7 +96,7 @@ export default function SkillRoadmapScreen() {
   if (showResults && result) {
     return (
       <>
-        <Drawer.Screen
+        <Stack.Screen
           options={{
             title: "Your roadmap",
             headerLeft: () => (
@@ -128,7 +127,7 @@ export default function SkillRoadmapScreen() {
 
   return (
     <>
-      <Drawer.Screen
+      <Stack.Screen
         options={{
           title: "Skill Roadmap",
           headerLeft: undefined,

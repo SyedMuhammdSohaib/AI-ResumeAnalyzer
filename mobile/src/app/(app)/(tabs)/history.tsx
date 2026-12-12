@@ -1,16 +1,14 @@
-// History. No design file: built from Home's "Recent analyses" rows and the design tokens.
-// Saved analyses, roadmaps and interview questions; tap a row to open the full result.
+// History tab, after mobile/design/History.html: filter chips, then one row per saved
+// result (score or IQ/RM badge, title, kind and date); tap a row to open the full result.
 // Logged in: kept in the account (same as the website). Otherwise: on this device.
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
   ChartNoAxesColumnIncreasing,
   ChevronDown,
-  ChevronUp,
-  Cloud,
+  ChevronRight,
   History as HistoryIcon,
   MessageCircle,
   Search,
-  Smartphone,
   Trash2,
 } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -26,6 +24,7 @@ import {
 import AnalysisResults from "@/components/AnalysisResults";
 import InterviewResult from "@/components/InterviewResult";
 import RoadmapResult from "@/components/RoadmapResult";
+import { TabTitle } from "@/components/AppHeader";
 import { Text } from "@/components/Typography";
 import { useAuth } from "@/lib/auth";
 import { confirmAction } from "@/lib/confirm";
@@ -38,27 +37,26 @@ import {
   usesAccount,
   type HistoryEntry,
 } from "@/lib/history";
-import {
-  colors,
-  fonts,
-  fontSize,
-  radius,
-  scoreColor,
-  size,
-  space,
-} from "@/lib/theme";
+import { colors, fonts, fontSize, radius, size, space } from "@/lib/theme";
 import type { Tool } from "@/lib/tools";
 
 type Kind = HistoryEntry["kind"];
 type Filter = "all" | Kind;
 type Analysis = Extract<HistoryEntry, { kind: "analysis" }>;
 
+// The app saves these three kinds (cover letters are not saved), so these are the filters.
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "analysis", label: "Analyses" },
-  { value: "roadmap", label: "Roadmaps" },
-  { value: "interview", label: "Interviews" },
+  { value: "analysis", label: "Analysis" },
+  { value: "roadmap", label: "Roadmap" },
+  { value: "interview", label: "Interview" },
 ];
+
+const EMPTY_FILTER: Record<Kind, string> = {
+  analysis: "No analyses saved yet.",
+  roadmap: "No skill roadmaps saved yet.",
+  interview: "No interview questions saved yet.",
+};
 
 const KIND_LABELS: Record<Kind, string> = {
   analysis: "Analysis",
@@ -75,24 +73,19 @@ function scoreBadge(score: number) {
   return { color: colors.amberText, backgroundColor: colors.amberSoft };
 }
 
-/** "Today 14:20", "Yesterday 09:05" or "8 Dec 2026". */
+/** "Today", "Yesterday", "9 Dec", or "9 Dec 2025" for an earlier year. */
 function when(iso: string): string {
   const date = new Date(iso);
+  const now = new Date();
   const startOfDay = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round(
-    (startOfDay(new Date()) - startOfDay(date)) / 86_400_000,
-  );
-  const time = date.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  if (days === 0) return `Today ${time}`;
-  if (days === 1) return `Yesterday ${time}`;
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
   return date.toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
-    year: "numeric",
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
   });
 }
 
@@ -122,7 +115,7 @@ export default function HistoryScreen() {
       // Not on screen yet: onRowLayout scrolls once the row appears.
       scrollTarget.current = open;
     } else {
-      // History stays mounted in the drawer, so the row may already be laid out.
+      // The History tab stays mounted, so the row may already be laid out.
       setTimeout(
         () =>
           scrollRef.current?.scrollTo({
@@ -231,12 +224,6 @@ export default function HistoryScreen() {
   analyses.forEach((entry, i) => {
     if (i > 0) previousScore.set(entry.id, analyses[i - 1].result.ats_score);
   });
-  const counts: Record<Filter, number> = {
-    all: entries.length,
-    analysis: analyses.length,
-    roadmap: entries.filter((e) => e.kind === "roadmap").length,
-    interview: entries.filter((e) => e.kind === "interview").length,
-  };
   const visible =
     filter === "all" ? entries : entries.filter((e) => e.kind === filter);
 
@@ -246,18 +233,14 @@ export default function HistoryScreen() {
       style={styles.flex}
       contentContainerStyle={styles.page}
     >
-      <View style={styles.where}>
-        {inAccount ? (
-          <Cloud size={16} color={colors.muted} strokeWidth={1.8} />
-        ) : (
-          <Smartphone size={16} color={colors.muted} strokeWidth={1.8} />
-        )}
-        <Text style={styles.small}>
-          {inAccount
-            ? "Saved to your account: the same history in the app and on the website."
-            : "Saved on this device only."}
-        </Text>
-      </View>
+      <TabTitle
+        title="History"
+        subtitle={
+          inAccount
+            ? "Saved to your account, on web and phone."
+            : "Saved on this phone only. Log in to keep it in your account."
+        }
+      />
 
       {localCount > 0 && (
         <View style={styles.card}>
@@ -289,12 +272,8 @@ export default function HistoryScreen() {
         <EmptyState />
       ) : (
         <>
-          {analyses.length > 1 && <ScoreTrend analyses={analyses.slice(-10)} />}
-
           <View style={styles.filters} accessibilityRole="radiogroup">
-            {FILTERS.filter(
-              (f) => f.value === "all" || counts[f.value] > 0,
-            ).map((f) => {
+            {FILTERS.map((f) => {
               const active = filter === f.value;
               return (
                 <Pressable
@@ -302,7 +281,11 @@ export default function HistoryScreen() {
                   onPress={() => setFilter(f.value)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
-                  style={[styles.filter, active && styles.filterActive]}
+                  style={({ pressed }) => [
+                    styles.filter,
+                    active && styles.filterActive,
+                    pressed && styles.pressed,
+                  ]}
                 >
                   <Text
                     style={[
@@ -310,7 +293,7 @@ export default function HistoryScreen() {
                       active && styles.filterTextActive,
                     ]}
                   >
-                    {f.label} · {counts[f.value]}
+                    {f.label}
                   </Text>
                 </Pressable>
               );
@@ -327,6 +310,12 @@ export default function HistoryScreen() {
               <Text style={styles.clear}>Clear all</Text>
             </Pressable>
           </View>
+
+          {visible.length === 0 && filter !== "all" && (
+            <Text style={[styles.small, styles.center, styles.emptyFilter]}>
+              {EMPTY_FILTER[filter]}
+            </Text>
+          )}
 
           {visible.map((entry) => (
             <View
@@ -363,38 +352,28 @@ function EntryRow({
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  let badge: React.ReactNode;
-  let detail: string;
+  // Badge: the ATS score for an analysis, "RM" for a roadmap, "IQ" for interview questions.
+  let mark: string;
+  let badgeColors: { color: string; backgroundColor: string };
+  let title: string;
   if (entry.kind === "analysis") {
-    const score = entry.result.ats_score;
-    const c = scoreBadge(score);
-    badge = (
-      <View style={[styles.badge, { backgroundColor: c.backgroundColor }]}>
-        <Text style={[styles.badgeText, { color: c.color }]}>{score}</Text>
-      </View>
-    );
+    mark = String(entry.result.ats_score);
+    badgeColors = scoreBadge(entry.result.ats_score);
     const match = entry.result.job_match?.match_percentage;
-    detail =
-      match !== undefined ? `ATS score · ${match}% job match` : "ATS score";
+    title =
+      match !== undefined
+        ? `${entry.fileName}, ${match}% job match`
+        : entry.fileName;
   } else if (entry.kind === "roadmap") {
-    badge = (
-      <View style={[styles.badge, { backgroundColor: colors.purpleSoft }]}>
-        <ChartNoAxesColumnIncreasing
-          size={20}
-          color={colors.purpleText}
-          strokeWidth={1.9}
-        />
-      </View>
-    );
-    detail = `${entry.result.target_role} · ${entry.result.gaps.length} skills`;
+    mark = "RM";
+    badgeColors = { color: colors.purpleText, backgroundColor: colors.purpleSoft };
+    title = `${entry.result.target_role} roadmap`;
   } else {
-    badge = (
-      <View style={[styles.badge, { backgroundColor: colors.greenBadge }]}>
-        <MessageCircle size={20} color={colors.greenText} strokeWidth={1.9} />
-      </View>
-    );
-    detail = `${entry.result.target_role} · ${entry.result.questions.length} questions`;
+    mark = "IQ";
+    badgeColors = { color: colors.greenText, backgroundColor: colors.greenBadge };
+    title = `${entry.result.target_role} questions`;
   }
+  const meta = `${KIND_LABELS[entry.kind]} · ${when(entry.createdAt)}`;
 
   return (
     <View style={[styles.entry, open && styles.entryOpen]}>
@@ -402,20 +381,19 @@ function EntryRow({
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${KIND_LABELS[entry.kind]}, ${entry.fileName}, ${detail}, ${when(entry.createdAt)}`}
+        accessibilityLabel={`${title}. ${meta}${entry.kind === "analysis" ? `. ATS score ${mark}` : ""}`}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       >
-        {badge}
+        <View style={[styles.badge, { backgroundColor: badgeColors.backgroundColor }]}>
+          <Text style={[styles.badgeText, { color: badgeColors.color }]}>{mark}</Text>
+        </View>
         <View style={styles.rowText}>
           <Text style={styles.rowTitle} numberOfLines={1}>
-            {entry.fileName}
-          </Text>
-          <Text style={styles.small} numberOfLines={1}>
-            {detail}
+            {title}
           </Text>
           <View style={styles.rowMeta}>
-            <Text style={styles.meta}>
-              {KIND_LABELS[entry.kind]} · {when(entry.createdAt)}
+            <Text style={styles.meta} numberOfLines={1}>
+              {meta}
             </Text>
             {entry.kind === "analysis" && previous !== undefined && (
               <Delta value={entry.result.ats_score - previous} />
@@ -423,9 +401,9 @@ function EntryRow({
           </View>
         </View>
         {open ? (
-          <ChevronUp size={18} color={colors.placeholder} strokeWidth={2} />
+          <ChevronDown size={18} color={colors.muted} strokeWidth={2} />
         ) : (
-          <ChevronDown size={18} color={colors.placeholder} strokeWidth={2} />
+          <ChevronRight size={18} color={colors.muted} strokeWidth={2} />
         )}
       </Pressable>
 
@@ -465,55 +443,6 @@ function Delta({ value }: { value: number }) {
     <Text style={[styles.delta, style]}>
       {value === 0 ? "±0" : value > 0 ? `+${value}` : `${value}`}
     </Text>
-  );
-}
-
-const TREND_HEIGHT = 96;
-
-function ScoreTrend({ analyses }: { analyses: Analysis[] }) {
-  const first = analyses[0].result.ats_score;
-  const last = analyses[analyses.length - 1].result.ats_score;
-  return (
-    <View style={styles.card}>
-      <View style={styles.trendHeader}>
-        <View style={styles.flexShrink}>
-          <Text style={styles.kicker}>ATS score progress</Text>
-          <Text style={styles.trendTitle}>
-            {first} → {last}
-          </Text>
-        </View>
-        <Delta value={last - first} />
-      </View>
-      <View
-        style={styles.trend}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`ATS scores over your last ${analyses.length} analyses: ${analyses
-          .map((a) => a.result.ats_score)
-          .join(", ")}`}
-      >
-        {analyses.map((entry) => {
-          const score = Math.max(0, Math.min(100, entry.result.ats_score));
-          return (
-            <View style={styles.trendCol} key={entry.id}>
-              <Text style={styles.trendValue}>{score}</Text>
-              <View
-                style={[
-                  styles.trendBar,
-                  {
-                    height: Math.max(4, (TREND_HEIGHT * score) / 100),
-                    backgroundColor: scoreColor(score),
-                  },
-                ]}
-              />
-            </View>
-          );
-        })}
-      </View>
-      <Text style={styles.small}>
-        Your last {analyses.length} analyses, oldest on the left.
-      </Text>
-    </View>
   );
 }
 
@@ -569,13 +498,12 @@ function EmptyState() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  flexShrink: { flexShrink: 1, gap: space.xxs },
   loading: { marginTop: 48 },
   page: {
-    paddingTop: space.md,
+    paddingTop: space.xl,
     paddingHorizontal: space.screen,
     paddingBottom: 28,
-    gap: space.xl,
+    gap: 16,
   },
   pressed: { opacity: 0.75 },
   center: { textAlign: "center" },
@@ -598,7 +526,6 @@ const styles = StyleSheet.create({
     color: colors.red,
   },
 
-  where: { flexDirection: "row", alignItems: "center", gap: space.md },
   card: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -622,31 +549,6 @@ const styles = StyleSheet.create({
     color: colors.onAccent,
   },
 
-  kicker: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: fontSize.sm,
-    color: colors.accent,
-    textTransform: "uppercase",
-    letterSpacing: 0.8,
-  },
-  trendHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  trendTitle: {
-    fontFamily: fonts.heading,
-    fontSize: fontSize.h2,
-    color: colors.text,
-  },
-  trend: { flexDirection: "row", alignItems: "flex-end", gap: space.sm },
-  trendCol: { flex: 1, alignItems: "center", gap: space.xs },
-  trendValue: {
-    fontFamily: fonts.body,
-    fontSize: fontSize.xs,
-    color: colors.muted,
-  },
-  trendBar: { width: "100%", maxWidth: 24, borderRadius: 4 },
 
   filters: {
     flexDirection: "row",
@@ -672,6 +574,7 @@ const styles = StyleSheet.create({
     color: colors.label,
   },
   filterTextActive: { fontFamily: fonts.bodySemibold, color: colors.white },
+  emptyFilter: { paddingVertical: space.section },
 
   listHeader: {
     flexDirection: "row",
@@ -706,7 +609,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeText: { fontFamily: fonts.heading, fontSize: fontSize.xl },
+  badgeText: { fontFamily: fonts.heading, fontSize: fontSize.lg },
   rowText: { flex: 1, gap: space.xxs },
   rowTitle: {
     fontFamily: fonts.bodySemibold,
@@ -715,9 +618,10 @@ const styles = StyleSheet.create({
   },
   rowMeta: { flexDirection: "row", alignItems: "center", gap: space.md },
   meta: {
+    flexShrink: 1,
     fontFamily: fonts.body,
-    fontSize: fontSize.xs,
-    color: colors.menuLabel,
+    fontSize: fontSize.sm,
+    color: colors.muted,
   },
   delta: {
     paddingVertical: 2,

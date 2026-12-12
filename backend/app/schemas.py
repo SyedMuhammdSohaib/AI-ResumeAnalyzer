@@ -93,3 +93,12 @@ class InterviewQuestion(BaseModel):
 class InterviewPrep(BaseModel):
     target_role: str
     questions: list[InterviewQuestion]
+
+
+class UsageToday(BaseModel):
+    """Today's AI requests. limit None = no daily limit; used/remaining None = unknown."""
+
+    limit: int | None
+    used: int | None
+    remaining: int | None
+    guest: bool

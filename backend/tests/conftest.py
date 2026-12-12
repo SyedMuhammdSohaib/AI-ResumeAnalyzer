@@ -104,6 +104,11 @@ class FakeSupabase:
         self.usage[key] = self.usage.get(key, 0) + 1
         return self.usage[key]
 
+    async def ai_credits_used(self, key):
+        if self.usage_table_missing:
+            raise supabase_admin.SupabaseAdminError("table ai_usage not found", 404)
+        return self.usage.get(key, 0)
+
     async def refund_ai_credit(self, key):
         self.usage[key] = max(0, self.usage.get(key, 0) - 1)
 
@@ -122,7 +127,7 @@ class FakeSupabase:
 def supabase(monkeypatch):
     fake = FakeSupabase()
     for name in ("user_for_token", "list_users", "list_history_summary", "user_history",
-                 "delete_user", "set_banned", "use_ai_credit", "refund_ai_credit",
+                 "delete_user", "set_banned", "use_ai_credit", "refund_ai_credit", "ai_credits_used",
                  "get_setting", "put_setting"):
         monkeypatch.setattr(supabase_admin, name, getattr(fake, name))
     app_settings._cache.clear()
