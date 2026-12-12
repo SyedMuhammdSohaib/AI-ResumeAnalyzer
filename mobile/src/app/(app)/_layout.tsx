@@ -1,47 +1,31 @@
-// Every screen after login lives in this side drawer. Login, signup and forgot password
-// are outside this folder, so the drawer never shows before login.
-import { Drawer } from "expo-router/drawer";
+// Every screen after login. The four tabs (Home, Tools, History, Profile) are one entry of
+// this stack; the tools and Admin open above them with a back button. Login, signup and
+// forgot password are outside this folder, so neither the tabs nor these screens show
+// before login.
+import { Stack } from "expo-router";
 
-import { AppHeader, DrawerMenu } from "@/components/AppDrawer";
-import { colors, size } from "@/lib/theme";
+import { StackHeader } from "@/components/AppHeader";
+import { colors } from "@/lib/theme";
 import { TOOLS } from "@/lib/tools";
 
 export default function AppLayout() {
   return (
-    <Drawer
-      // Android back from any screen goes to Home; from Home it leaves the app.
-      backBehavior="firstRoute"
-      drawerContent={(props) => <DrawerMenu {...props} />}
+    <Stack
       screenOptions={{
-        header: (props) => <AppHeader {...props} />,
-        drawerType: "front",
-        drawerStyle: {
-          width: size.drawer,
-          backgroundColor: colors.navBg,
-          borderRightWidth: 1,
-          borderRightColor: colors.navBorder,
-          borderTopRightRadius: 24,
-          borderBottomRightRadius: 24,
-        },
-        overlayColor: colors.overlay,
-        swipeEnabled: true,
-        // Swipe from the left edge to open.
-        swipeEdgeWidth: 40,
-        sceneStyle: { backgroundColor: colors.bg },
+        header: (props) => <StackHeader {...props} />,
+        contentStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Drawer.Screen name="index" options={{ title: "Home" }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       {TOOLS.map((tool) => (
-        <Drawer.Screen
+        <Stack.Screen
           key={tool.href}
           name={tool.href.slice(1)}
-          options={{ title: tool.drawerLabel }}
+          options={{ title: tool.title }}
         />
       ))}
-      <Drawer.Screen name="history" options={{ title: "History" }} />
-      <Drawer.Screen name="settings" options={{ title: "Settings" }} />
-      {/* Listed in the menu only for admins; the backend refuses everyone else anyway. */}
-      <Drawer.Screen name="admin" options={{ title: "Admin" }} />
-    </Drawer>
+      {/* Opened from Profile, only for admins; the backend refuses everyone else anyway. */}
+      <Stack.Screen name="admin" options={{ title: "Admin" }} />
+    </Stack>
   );
 }

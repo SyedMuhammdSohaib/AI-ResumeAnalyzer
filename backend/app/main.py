@@ -25,6 +25,7 @@ from .schemas import (
     RewriteRequest,
     RewriteResult,
     SkillRoadmap,
+    UsageToday,
 )
 from .services.analyzer import (
     MAX_INTERVIEW_QUESTIONS,
@@ -116,6 +117,12 @@ async def root() -> dict:
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/usage", response_model=UsageToday)
+async def usage_today(request: Request) -> UsageToday:
+    """How many AI requests the caller has left today. Reading it does not use one."""
+    return UsageToday(**await usage.today(request))
 
 
 @app.post("/analyze", response_model=ResumeAnalysis, dependencies=[Depends(ai_quota)])

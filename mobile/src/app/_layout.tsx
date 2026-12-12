@@ -63,7 +63,7 @@ function RootStack() {
       }}
     >
       <Stack.Protected guard={loggedIn} redirectTo="login">
-        {/* Home, the tools, History and Settings, all inside the side drawer. */}
+        {/* The four tabs, and the tools and Admin opened above them. */}
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
       </Stack.Protected>
 

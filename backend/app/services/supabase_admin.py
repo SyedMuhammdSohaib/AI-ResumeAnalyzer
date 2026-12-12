@@ -158,6 +158,20 @@ async def refund_ai_credit(key: str) -> None:
     _check(response, "give back the AI request")
 
 
+async def ai_credits_used(key: str) -> int:
+    """AI requests counted for this key today (UTC), as in use_ai_credit. 0 if none yet."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    response = await _request(
+        "GET",
+        "/rest/v1/ai_usage",
+        params={"select": "count", "key": f"eq.{key}", "day": f"eq.{today}"},
+        headers=_service_headers(),
+    )
+    _check(response, "read today's AI requests")
+    rows = response.json()
+    return int(rows[0]["count"]) if rows else 0
+
+
 async def get_setting(key: str):
     """A value from app_settings (supabase/settings.sql), or None if unset or no table."""
     response = await _request(

@@ -100,3 +100,28 @@ async def refund(quota: Quota | None) -> None:
         await supabase_admin.refund_ai_credit(quota.key)
     except supabase_admin.SupabaseAdminError as exc:
         logger.warning("Could not give back a daily request: %s", exc.message)
+
+
+async def today(request: Request) -> dict[str, int | bool | None]:
+    """Today's AI requests for whoever is asking, without counting one.
+
+    limit is None when they have no limit (admins, or limits turned off). used and
+    remaining are None when the count can't be read (Supabase or usage.sql not set up).
+    """
+    if not supabase_admin.configured():
+        return {"limit": None, "used": None, "remaining": None, "guest": True}
+    quota = await _quota_for(request)
+    if quota is None:
+        guest = not request.headers.get("authorization", "").lower().startswith("bearer ")
+        return {"limit": None, "used": None, "remaining": None, "guest": guest}
+    try:
+        used = await supabase_admin.ai_credits_used(quota.key)
+    except supabase_admin.SupabaseAdminError as exc:
+        logger.warning("Could not read today's AI requests: %s", exc.message)
+        return {"limit": quota.limit, "used": None, "remaining": None, "guest": quota.guest}
+    return {
+        "limit": quota.limit,
+        "used": used,
+        "remaining": max(quota.limit - used, 0),
+        "guest": quota.guest,
+    }

@@ -74,3 +74,28 @@ def test_vercel_ip_header_wins(client):
 def test_limits_are_skipped_until_usage_sql_is_run(client, supabase):
     supabase.usage_table_missing = True
     assert {rewrite(client).status_code for _ in range(5)} == {200}
+
+
+def usage(client, headers=None, ip="203.0.113.1"):
+    r = client.get("/usage", headers={"x-forwarded-for": ip, **(headers or {})})
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_usage_shows_what_is_left_without_using_any(client):
+    assert usage(client) == {"limit": 2, "used": 0, "remaining": 2, "guest": True}
+    assert usage(client)["remaining"] == 2  # reading it twice used nothing
+    rewrite(client)
+    assert usage(client) == {"limit": 2, "used": 1, "remaining": 1, "guest": True}
+    assert usage(client, ip="198.51.100.9")["used"] == 0  # another visitor
+
+
+def test_usage_for_logged_in_user_and_admin(client):
+    rewrite(client, auth(USER_ID))
+    assert usage(client, auth(USER_ID)) == {"limit": 3, "used": 1, "remaining": 2, "guest": False}
+    assert usage(client, auth(ADMIN_ID))["limit"] is None  # no limit for admins
+
+
+def test_usage_when_usage_sql_is_missing(client, supabase):
+    supabase.usage_table_missing = True
+    assert usage(client) == {"limit": 2, "used": None, "remaining": None, "guest": True}

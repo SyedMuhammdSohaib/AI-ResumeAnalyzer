@@ -26,7 +26,7 @@ export const MIME_TYPES = {
 
 // Only one document picker may be open at a time; a second getDocumentAsync call while
 // one is open is rejected ("Different document picking in progress"). This lock is
-// shared by every screen, because the drawer keeps all of them mounted.
+// shared by every screen, because the tabs stay mounted.
 let pickerOpen = false;
 
 export type PickResult = { file: PickedFile } | { error: string } | null;

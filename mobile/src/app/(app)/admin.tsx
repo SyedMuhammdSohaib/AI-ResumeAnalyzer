@@ -1,7 +1,7 @@
 // Admin dashboard, after mobile/design/Admin.html: Overview, Users and AI models tabs.
-// The drawer lists it only for admins; the backend (ADMIN_EMAILS) refuses everyone else,
+// Profile lists it only for admins; the backend (ADMIN_EMAILS) refuses everyone else,
 // so opening it another way only shows the backend's "not an admin" message.
-import { Drawer } from "expo-router/drawer";
+import { Stack } from "expo-router";
 import { RotateCw } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 
-import { HeaderButton } from "@/components/AppDrawer";
+import { HeaderButton } from "@/components/AppHeader";
 import { Text } from "@/components/Typography";
 import AdminModels from "@/components/admin/AdminModels";
 import AdminOverview from "@/components/admin/AdminOverview";
@@ -72,7 +72,7 @@ export default function AdminScreen() {
 
   return (
     <>
-      <Drawer.Screen
+      <Stack.Screen
         options={{
           headerTitle: ({ children }) => (
             <View style={styles.titleRow}>

@@ -2,8 +2,7 @@
 // Results open on this same screen: the header then shows "Your results" with a back
 // button (Android's back button works too) and a share button.
 import * as Clipboard from "expo-clipboard";
-import { Drawer } from "expo-router/drawer";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, Stack } from "expo-router";
 import { ArrowLeft, Share2, Sparkle } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
@@ -20,7 +19,7 @@ import {
 } from "react-native";
 
 import AnalysisResults, { scoreHeadline } from "@/components/AnalysisResults";
-import { HeaderButton } from "@/components/AppDrawer";
+import { HeaderButton } from "@/components/AppHeader";
 import {
   Field,
   FieldLabel,
@@ -123,7 +122,7 @@ export default function AnalyzerScreen() {
   if (showResults && result) {
     return (
       <>
-        <Drawer.Screen
+        <Stack.Screen
           options={{
             title: "Your results",
             headerLeft: () => (
@@ -166,7 +165,7 @@ export default function AnalyzerScreen() {
 
   return (
     <>
-      <Drawer.Screen
+      <Stack.Screen
         options={{
           title: "Resume Analyzer",
           headerLeft: undefined,

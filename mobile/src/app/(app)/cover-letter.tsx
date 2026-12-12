@@ -1,8 +1,7 @@
 // Cover Letter. No design file: built from the Analyze / Auto-Improve designs' parts.
 // The form needs the resume and a job description; the letter opens on this same screen
 // with a back button (Android back works too) and a share button, and can be edited.
-import { Drawer } from "expo-router/drawer";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, Stack } from "expo-router";
 import {
   ArrowLeft,
   Check,
@@ -23,7 +22,7 @@ import {
   View,
 } from "react-native";
 
-import { HeaderButton } from "@/components/AppDrawer";
+import { HeaderButton } from "@/components/AppHeader";
 import {
   Field,
   FieldLabel,
@@ -103,7 +102,7 @@ export default function CoverLetterScreen() {
   if (showLetter && letter) {
     return (
       <>
-        <Drawer.Screen
+        <Stack.Screen
           options={{
             title: "Your cover letter",
             headerLeft: () => (
@@ -211,7 +210,7 @@ export default function CoverLetterScreen() {
 
   return (
     <>
-      <Drawer.Screen
+      <Stack.Screen
         options={{
           title: "Cover Letter",
           headerLeft: undefined,

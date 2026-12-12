@@ -1,8 +1,7 @@
 // Auto-Improve, after mobile/design/AutoImprove.html. The form finds weak lines; the
 // rewrites open on this same screen with a back button (Android back works too) and a
 // share button. "Get the improved CV" builds a .docx or PDF and opens the share menu.
-import { Drawer } from "expo-router/drawer";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, Stack } from "expo-router";
 import { ArrowLeft, Check, Share2, Sparkles } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
@@ -16,7 +15,7 @@ import {
   View,
 } from "react-native";
 
-import { HeaderButton } from "@/components/AppDrawer";
+import { HeaderButton } from "@/components/AppHeader";
 import {
   Field,
   FieldLabel,
@@ -142,7 +141,7 @@ export default function AutoImproveScreen() {
   if (showResults && lines.length > 0) {
     return (
       <>
-        <Drawer.Screen
+        <Stack.Screen
           options={{
             headerLeft: () => (
               <HeaderButton
@@ -205,7 +204,7 @@ export default function AutoImproveScreen() {
 
   return (
     <>
-      <Drawer.Screen
+      <Stack.Screen
         options={{ headerLeft: undefined, headerRight: undefined }}
       />
       <KeyboardAvoidingView

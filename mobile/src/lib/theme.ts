@@ -43,10 +43,8 @@ export const colors = {
   greenText: "#8ee6bd",
   greenBadge: "#123026",
 
-  // Side drawer (mobile/design/Drawer.html)
-  menuLabel: "#8b95b3",
-  logout: "#ff9d90",
-  overlay: "rgba(4, 7, 16, 0.72)",
+  menuLabel: "#8b95b3", // small caps labels, meta text
+  logout: "#ff9d90", // Log out and Delete buttons
 
   // Admin dashboard (mobile/design/Admin.html)
   chartBar: "#2f4580", // sign-up bars before today
@@ -91,6 +89,7 @@ export const fontSize = {
   h3: 17, // logo text
   h2: 22, // screen titles, job match %
   h1: 24, // home title
+  tabTitle: 26, // Tools / History / Profile titles
   score: 32, // ATS score, login headline
 } as const;
 
@@ -131,9 +130,8 @@ export const size = {
   input: 50,
   googleButton: 52,
   primaryButton: 54,
-  tabBar: 76,
-  drawer: 304, // side drawer width
-  drawerItem: 48,
+  tabBar: 72, // bottom tab bar, without the phone's bottom inset
+  tabPill: 56, // highlight behind the active tab's icon
   homeButton: 48, // "Analyze now" / "Change"
 } as const;
 

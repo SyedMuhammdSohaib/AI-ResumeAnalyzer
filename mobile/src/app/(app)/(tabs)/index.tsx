@@ -2,11 +2,12 @@
 // - Returning (at least one analysis saved): score card, quick actions, checklist, tip,
 //   job match card, recent analyses.
 // - New (no analysis yet): welcome card, quick actions, how it works, tip, job match card.
-// The menu and History buttons are in the drawer header (components/AppDrawer).
+// The logo sits at the top; History is a tab of its own.
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 
+import { AppBrand } from "@/components/AppHeader";
 import Checklist from "@/components/home/Checklist";
 import {
   JobMatchCard,
@@ -109,6 +110,8 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.page}>
+      <AppBrand />
+
       <View style={styles.greetingBlock}>
         <Text style={styles.greeting} numberOfLines={1}>
           {name ? `Assalam-o-Alaikum, ${name}` : "Assalam-o-Alaikum,"}

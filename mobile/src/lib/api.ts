@@ -160,3 +160,27 @@ export async function requestApi<T>(
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as T;
 }
+
+/** Today's AI requests (backend GET /usage). limit null = no daily limit. */
+export type UsageToday = {
+  limit: number | null;
+  /** null when the backend cannot read the count. */
+  used: number | null;
+  remaining: number | null;
+  guest: boolean;
+};
+
+/** Reads today's AI requests for this user (or this phone, logged out). Uses none. */
+export async function getUsage(): Promise<UsageToday> {
+  const token = await currentAccessToken();
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/usage`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch (err) {
+    throw new Error(`${OFFLINE_ERROR} (${(err as Error).message})`);
+  }
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as UsageToday;
+}
