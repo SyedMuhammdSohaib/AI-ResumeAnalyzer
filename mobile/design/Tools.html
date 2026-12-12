@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tools tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b1020}
+a{color:inherit;text-decoration:none}a:hover{color:#ffffff}
+input::placeholder{color:#7d88a8}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #0b1020; color: #e8ecf7; font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 18px; padding: 16px 20px 0">
+  <div style="display: flex; flex-direction: column; gap: 4px; padding-top: 8px">
+    <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">Tools</h1>
+    <span style="font-size: 13px; color: #9aa4c0">Every tool uses your current resume.</span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 12px; background: #131a30; border: 1px solid #243052; border-radius: 16px; padding: 12px 14px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8fb0ff" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+    <span style="flex-grow: 1; font-size: 14px; font-weight: 500">Your_Resume.pdf</span>
+    <button style="height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid #2c3a63; background: transparent; color: #e8ecf7; font-size: 12px; font-family: Inter, sans-serif">Change</button>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <a href="Analyze.dc.html" style="position: relative; background: #131a30; border: 1px solid #243052; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 148px; box-sizing: border-box"><span style="position: absolute; top: 12px; right: 12px; padding: 2px 7px; border-radius: 7px; background: #123026; color: #8ee6bd; font-size: 10px; font-weight: 600">Start here</span>
+      <span style="width: 48px; height: 48px; border-radius: 14px; background: #1c2a55; color: #8fb0ff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Resume Analyzer</span><span style="font-size: 12px; color: #9aa4c0; line-height: 16px">ATS score, strengths, job match</span></span>
+    </a>
+    <a href="AutoImprove.dc.html" style="position: relative; background: #131a30; border: 1px solid #243052; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 148px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; border-radius: 14px; background: #1c2a55; color: #8fb0ff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg></span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Auto-Improve</span><span style="font-size: 12px; color: #9aa4c0; line-height: 16px">Fix weak lines, get DOCX/PDF</span></span>
+    </a>
+    <a href="#" style="position: relative; background: #131a30; border: 1px solid #243052; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 148px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; border-radius: 14px; background: #2a1d3f; color: #c9b3ff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Bullet Rewriter</span><span style="font-size: 12px; color: #9aa4c0; line-height: 16px">One line, 3 stronger versions</span></span>
+    </a>
+    <a href="#" style="position: relative; background: #131a30; border: 1px solid #243052; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 148px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; border-radius: 14px; background: #2e2412; color: #f7c56b; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Cover Letter</span><span style="font-size: 12px; color: #9aa4c0; line-height: 16px">Written for the job post</span></span>
+    </a>
+    <a href="#" style="position: relative; background: #131a30; border: 1px solid #243052; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 148px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; border-radius: 14px; background: #123026; color: #8ee6bd; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Interview Prep</span><span style="font-size: 12px; color: #9aa4c0; line-height: 16px">Questions + sample answers</span></span>
+    </a>
+    <a href="#" style="position: relative; background: #131a30; border: 1px solid #243052; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-height: 148px; box-sizing: border-box">
+      <span style="width: 48px; height: 48px; border-radius: 14px; background: #2a1d3f; color: #c9b3ff; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h4v-6H4zM10 19h4V9h-4zM16 19h4V5h-4z"/></svg></span>
+      <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 15px; font-weight: 600">Skill Roadmap</span><span style="font-size: 12px; color: #9aa4c0; line-height: 16px">Missing skills, free resources</span></span>
+    </a>
+  </div>
+  <nav aria-label="Main" style="position: sticky; bottom: 0; margin: auto -20px 0; height: 72px; padding: 0 8px 8px; box-sizing: border-box; background: #0e1427; border-top: 1px solid #1d2644; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center">
+  <a href="HomeTabs.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: #9aa4c0; font-size: 11px; font-weight: 400"><span style="width: 56px; height: 30px; border-radius: 15px;  display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</a>
+  <a href="Tools.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: #8fb0ff; font-size: 11px; font-weight: 600"><span style="width: 56px; height: 30px; border-radius: 15px; background: #1c2a55; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span>Tools</a>
+  <a href="History.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: #9aa4c0; font-size: 11px; font-weight: 400"><span style="width: 56px; height: 30px; border-radius: 15px;  display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>History</a>
+  <a href="Profile.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; color: #9aa4c0; font-size: 11px; font-weight: 400"><span style="width: 56px; height: 30px; border-radius: 15px;  display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>Profile</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
