@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.syedsohaib.resumeanalyzer",
       "adaptiveIcon": {
         "backgroundColor": "#0b1020",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -27,6 +28,17 @@
       "expo-sharing",
       "expo-web-browser",
       "expo-splash-screen"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "4a93001e-8675-4bc7-8034-ae0de9a7bf88"
+      }
+    },
+    "owner": "smsoohaibs-team"
   }
 }
