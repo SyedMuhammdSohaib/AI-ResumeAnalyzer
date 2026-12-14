@@ -69,3 +69,20 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run build
+
+  mobile:
+    name: Mobile app checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      # No npm cache, for the same reason as the frontend job. Expo SDK 58 needs Node 22.13+.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      # Also type-checks the shared types the app reads from frontend/lib/types.ts.
+      - run: npx tsc --noEmit
+      - run: npx expo-doctor

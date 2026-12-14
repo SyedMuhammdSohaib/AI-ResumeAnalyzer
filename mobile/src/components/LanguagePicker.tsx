@@ -2,10 +2,9 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/Typography";
+import { LANGUAGES } from "@/lib/resume";
 import { colors, fonts, fontSize, space } from "@/lib/theme";
 import type { Language } from "@web/types";
-
-const LANGUAGES: Language[] = ["English", "Roman Urdu", "Urdu", "Hindi"];
 
 export default function LanguagePicker({
   value,
