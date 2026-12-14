@@ -1,9 +1,12 @@
 // Profile tab, after mobile/design/Profile.html: who is logged in, three stats (analyses,
-// best score, AI requests left today), settings rows, Admin (only for admins), Log out.
+// best score, AI requests left today), settings rows, Privacy Policy (when the website's
+// address is set), Admin (only for admins), Log out.
 import { router, useFocusEffect } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import {
   ChevronDown,
   ChevronRight,
+  FileText,
   Info,
   Languages,
   LogOut,
@@ -21,6 +24,7 @@ import { useIsAdmin } from "@/lib/admin";
 import { API_BASE, OFFLINE_ERROR, getUsage, type UsageToday } from "@/lib/api";
 import { displayName, useAuth } from "@/lib/auth";
 import { loadHistory } from "@/lib/history";
+import { privacyPolicyUrl } from "@/lib/links";
 import { useResume } from "@/lib/resume";
 import { colors, fonts, fontSize, radius, space } from "@/lib/theme";
 import {
@@ -43,6 +47,8 @@ type Server =
 type AppUpdate = "idle" | "checking" | "upToDate" | "ready" | "error";
 
 type Stats = { analyses: number; best: number | null };
+
+const PRIVACY_URL = privacyPolicyUrl();
 
 export default function ProfileScreen() {
   const { enabled, loading: authLoading, user, signOut } = useAuth();
@@ -206,6 +212,17 @@ export default function ProfileScreen() {
           badge={appUpdate === "ready" ? "NEW" : undefined}
           onPress={updatesEnabled() ? () => void onAppVersion() : undefined}
         />
+        {PRIVACY_URL && (
+          <>
+            <Divider />
+            <Row
+              icon={FileText}
+              title="Privacy Policy"
+              detail="What the app collects and where it is kept"
+              onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_URL)}
+            />
+          </>
+        )}
         {admin && (
           <>
             <Divider />
