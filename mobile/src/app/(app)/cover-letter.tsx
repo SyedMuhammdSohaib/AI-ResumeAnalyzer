@@ -32,7 +32,9 @@ import {
 import { useCopy } from "@/components/improve/ImproveParts";
 import { Text, TextInput } from "@/components/Typography";
 import { postApi, resumeForm } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { MIME_TYPES, shareFile } from "@/lib/files";
+import { addHistory, jobFromDescription } from "@/lib/history";
 import { useResume } from "@/lib/resume";
 import { colors, fonts, fontSize, radius, space } from "@/lib/theme";
 import type { CoverLetterResult } from "@web/types";
@@ -46,6 +48,7 @@ function wordCount(text: string): number {
 
 export default function CoverLetterScreen() {
   const { file, jobDescription } = useResume();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
@@ -81,6 +84,11 @@ export default function CoverLetterScreen() {
       );
       setLetter(result.cover_letter);
       setShowLetter(true);
+      void addHistory(user, {
+        kind: "cover_letter",
+        fileName: file.name,
+        result: { cover_letter: result.cover_letter, job: jobFromDescription(jd) },
+      });
     } catch (err) {
       setError((err as Error).message);
     } finally {

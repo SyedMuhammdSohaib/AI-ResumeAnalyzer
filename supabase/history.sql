@@ -18,7 +18,7 @@ create index if not exists history_user_created_idx
 -- updates a table made by an older version of it.
 alter table public.history drop constraint if exists history_kind_check;
 alter table public.history add constraint history_kind_check
-  check (kind in ('analysis', 'roadmap', 'interview'));
+  check (kind in ('analysis', 'roadmap', 'interview', 'cover_letter'));
 
 -- Caps each saved result, so nobody can fill the database by calling the API directly.
 -- Real results are a few KB; 200 KB leaves plenty of room.

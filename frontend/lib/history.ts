@@ -4,7 +4,7 @@
 import type { User } from "@supabase/supabase-js";
 
 import { supabase } from "./supabase";
-import type { InterviewPrep, ResumeAnalysis, SkillRoadmap } from "./types";
+import type { InterviewPrep, ResumeAnalysis, SavedCoverLetter, SkillRoadmap } from "./types";
 
 const STORAGE_KEY = "resume-analyzer-history-v1";
 const MAX_LOCAL_ENTRIES = 30;
@@ -16,12 +16,24 @@ type Base = { id: string; createdAt: string; fileName: string };
 export type HistoryEntry =
   | (Base & { kind: "analysis"; result: ResumeAnalysis })
   | (Base & { kind: "roadmap"; result: SkillRoadmap })
-  | (Base & { kind: "interview"; result: InterviewPrep });
+  | (Base & { kind: "interview"; result: InterviewPrep })
+  | (Base & { kind: "cover_letter"; result: SavedCoverLetter });
 
 export type NewHistoryEntry =
   | { kind: "analysis"; fileName: string; result: ResumeAnalysis }
   | { kind: "roadmap"; fileName: string; result: SkillRoadmap }
-  | { kind: "interview"; fileName: string; result: InterviewPrep };
+  | { kind: "interview"; fileName: string; result: InterviewPrep }
+  | { kind: "cover_letter"; fileName: string; result: SavedCoverLetter };
+
+/** First non-empty line of a job post, shortened: the title of a saved cover letter. */
+export function jobFromDescription(jobDescription: string): string | undefined {
+  const line = jobDescription
+    .split("\n")
+    .map((l) => l.trim())
+    .find(Boolean);
+  if (!line) return undefined;
+  return line.length > 60 ? `${line.slice(0, 57)}…` : line;
+}
 
 type Row = {
   id: string;

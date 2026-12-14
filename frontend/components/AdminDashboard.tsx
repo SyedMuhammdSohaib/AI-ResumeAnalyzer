@@ -17,7 +17,7 @@ import {
   type ModelCheck,
   type ModelEntry,
 } from "@/lib/admin";
-import type { InterviewPrep, ResumeAnalysis, SkillRoadmap } from "@/lib/types";
+import type { InterviewPrep, ResumeAnalysis, SavedCoverLetter, SkillRoadmap } from "@/lib/types";
 import { useAuth } from "./AuthContext";
 import { InterviewResult } from "./InterviewQuestions";
 import { Results } from "./ResumeAnalyzer";
@@ -27,6 +27,7 @@ const KIND_LABELS: Record<string, string> = {
   analysis: "Analyses",
   roadmap: "Roadmaps",
   interview: "Interviews",
+  cover_letter: "Cover letters",
 };
 
 function formatDate(iso: string | null, withTime = false): string {
@@ -386,7 +387,7 @@ function UserHistory({ rows }: { rows: AdminHistoryRow[] | null }) {
       {rows.map((row) => (
         <li key={row.id}>
           <div className="admin-history-row">
-            <span className={`kind ${row.kind}`}>{row.kind}</span>
+            <span className={`kind ${row.kind}`}>{row.kind.replace("_", " ")}</span>
             <span className="file-name">{row.file_name}</span>
             <span className="muted">{formatDate(row.created_at, true)}</span>
             <button
@@ -405,6 +406,11 @@ function UserHistory({ rows }: { rows: AdminHistoryRow[] | null }) {
           )}
           {openId === row.id && row.kind === "interview" && (
             <InterviewResult data={row.result as InterviewPrep} />
+          )}
+          {openId === row.id && row.kind === "cover_letter" && (
+            <div className="saved-letter">
+              <p className="letter">{(row.result as SavedCoverLetter).cover_letter}</p>
+            </div>
           )}
         </li>
       ))}

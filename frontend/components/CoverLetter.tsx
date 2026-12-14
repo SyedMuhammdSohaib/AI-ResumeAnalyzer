@@ -3,7 +3,9 @@
 import { useState } from "react";
 
 import { postApi, saveBlob } from "@/lib/api";
+import { addHistory, jobFromDescription } from "@/lib/history";
 import type { CoverLetterResult } from "@/lib/types";
+import { useAuth } from "./AuthContext";
 import CopyButton from "./CopyButton";
 import { useResume } from "./ResumeContext";
 
@@ -11,6 +13,7 @@ const MIN_JD_LENGTH = 20;
 
 export default function CoverLetter() {
   const { file, jobDescription } = useResume();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
@@ -28,6 +31,11 @@ export default function CoverLetter() {
       form.append("job_description", jd);
       const result = await postApi<CoverLetterResult>("/cover-letter", form);
       setLetter(result.cover_letter);
+      void addHistory(user, {
+        kind: "cover_letter",
+        fileName: file.name,
+        result: { cover_letter: result.cover_letter, job: jobFromDescription(jd) },
+      });
     } catch (err) {
       setError((err as Error).message);
     } finally {
