@@ -113,6 +113,23 @@ python test_analyze.py
 
 The `mobile/` folder is an Android app built with Expo (SDK 58, React Native, Expo Router). It talks to the same backend and uses the same Supabase accounts as the website, so a result saved on the phone also shows on the website.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/login.jpg" width="160" alt="Login screen with Google and email login"></td>
+    <td align="center"><img src="docs/screenshots/home.jpg" width="160" alt="Home tab with the latest ATS score and quick actions"></td>
+    <td align="center"><img src="docs/screenshots/tools.jpg" width="160" alt="Tools tab listing all six tools"></td>
+    <td align="center"><img src="docs/screenshots/results.jpg" width="160" alt="Analysis results with the ATS score and feedback"></td>
+    <td align="center"><img src="docs/screenshots/history.jpg" width="160" alt="History tab with filters and saved results"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Login</sub></td>
+    <td align="center"><sub>Home</sub></td>
+    <td align="center"><sub>Tools</sub></td>
+    <td align="center"><sub>Results</sub></td>
+    <td align="center"><sub>History</sub></td>
+  </tr>
+</table>
+
 - **Tabs:** Home, Tools, History and Profile.
 - **All six tools:** Resume Analyzer, Auto-Improve (save or share the improved CV as DOCX or PDF), Bullet Rewriter, Cover Letter, Interview Prep and Skill Roadmap.
 - **History** with filters for analyses, cover letters, interview prep and roadmaps. It is kept on the phone, or in the account when logged in.
