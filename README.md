@@ -1,8 +1,8 @@
 # AI Resume Analyzer
 
-An AI-powered web app that analyzes a resume and gives clear, useful feedback: strengths, weaknesses, missing skills, and suggestions for improvement.
+An AI-powered web app and Android app that analyzes a resume and gives clear, useful feedback: strengths, weaknesses, missing skills, and suggestions for improvement.
 
-Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and **Next.js**.
+Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq**, **Next.js** and **Expo (React Native)**.
 
 ## Features
 
@@ -19,6 +19,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 - **History**: past analyses and roadmaps with a chart of how your ATS score improves; saved in your browser, or in your account (on every device) when you log in
 - **Optional accounts**: sign up or log in with email and password or with Google (Supabase Auth). Every tool still works without an account
 - Clean, modern web interface
+- **Android app** with every tool, the same accounts and the same history as the website (see [Mobile App](#mobile-app-android))
 - Fast responses powered by Groq's free cloud LLM API
 
 ## Tech Stack
@@ -26,6 +27,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 | Layer     | Technology                     |
 |-----------|--------------------------------|
 | Frontend  | Next.js, React                 |
+| Mobile    | Expo (React Native), Expo Router, EAS Build |
 | Backend   | Python, FastAPI                |
 | AI        | LangChain + Groq API           |
 | Accounts  | Supabase Auth + Postgres (optional) |
@@ -36,6 +38,8 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq** and 
 resume-analyzer/
 ├── backend/     # FastAPI server + LangChain logic
 ├── frontend/    # Next.js user interface
+├── mobile/      # Expo (React Native) Android app
+├── supabase/    # SQL for history, usage limits and settings, plus their checks
 └── README.md
 ```
 
@@ -105,13 +109,79 @@ pip install httpx
 python test_analyze.py
 ```
 
+## Mobile App (Android)
+
+The `mobile/` folder is an Android app built with Expo (SDK 58, React Native, Expo Router). It talks to the same backend and uses the same Supabase accounts as the website, so a result saved on the phone also shows on the website.
+
+- **Tabs:** Home, Tools, History and Profile.
+- **All six tools:** Resume Analyzer, Auto-Improve (save or share the improved CV as DOCX or PDF), Bullet Rewriter, Cover Letter, Interview Prep and Skill Roadmap.
+- **History** with filters for analyses, cover letters, interview prep and roadmaps. It is kept on the phone, or in the account when logged in.
+- **Accounts** are optional ("Continue without an account"): email and password, forgot password, and Google. In the installed app, Google login uses Android's own account sheet; in Expo Go it opens the browser.
+- **Profile:** today's AI requests left, backend status, the feedback language (remembered), and the admin screen for admins.
+
+### Run it on your phone (Expo Go)
+
+You need Node.js 22.13+, the **Expo Go** app on an Android phone, and the phone on the same Wi-Fi as your PC.
+
+```bash
+cd mobile
+npm install
+cp .env.example .env
+npx expo start --go
+```
+
+Scan the QR code with Expo Go. The `--go` flag is needed because the project also supports development builds (see below).
+
+Set these in `mobile/.env`, then restart `npx expo start`, because the values are read when it starts:
+
+| Variable | What it is |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | The backend. For a local backend, start it with `uvicorn app.main:app --host 0.0.0.0 --port 8000` and use your PC's Wi-Fi IP, e.g. `http://192.168.1.10:8000`. `127.0.0.1` does not work: on the phone it means the phone itself. Or use your deployed backend. |
+| `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Optional, for accounts. The same values as the website's `NEXT_PUBLIC_SUPABASE_*`. Never the `service_role` key. |
+| `EXPO_PUBLIC_SITE_URL` | Optional. The website's address, so sign-up and password-reset emails open its `/auth/callback` and `/reset-password` pages. |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Optional. Turns on native Google login in app builds (see below). |
+
+For Google login in Expo Go, add `exp://**` and `resumeanalyzer://**` to Supabase's **Redirect URLs**.
+
+### Build the APK (EAS)
+
+[EAS Build](https://docs.expo.dev/build/introduction/) builds the app in the cloud, so Android Studio is not needed. You need a free Expo account.
+
+```bash
+npm install -g eas-cli
+eas login
+cd mobile
+eas build -p android --profile preview
+```
+
+When it finishes, open the link it prints on the phone and install the APK. EAS does not read `mobile/.env`: set the same `EXPO_PUBLIC_*` variables in the project's **preview** environment on [expo.dev](https://expo.dev) (or with `eas env` commands).
+
+| Profile (`eas.json`) | What you get |
+| --- | --- |
+| `preview` | The installable app (APK). |
+| `development` | A development build: like Expo Go, but with this app's native code (needed to test native Google login). Install it, then run `npx expo start` without `--go`. |
+
+If you fork the project, remove `owner` and `extra.eas` from `mobile/app.json` and run `eas init` to link it to your own Expo account. Change `android.package` too.
+
+### Native Google login (optional)
+
+Without this, the app's Google button uses the browser. With it, the installed app shows Android's Google account sheet.
+
+1. Get the SHA-1 of the app's signing key: `eas credentials -p android`, then pick the build profile.
+2. In Google Cloud Console → **Credentials**, create an **OAuth client ID** of type **Android** with the app's package name (`android.package` in `mobile/app.json`) and that SHA-1. If `preview` and `development` use different keys, create one client for each.
+3. In Supabase → **Authentication → Providers → Google → Client IDs**, keep the web client ID first and add the Android client ID(s) after it, comma-separated. Leave **Skip nonce check** off: the app sends a fresh nonce with every login.
+4. Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` to the **web** client ID (the one Supabase's Google provider uses) in `mobile/.env` and in the EAS environment, then build again.
+
+If the account sheet closes by itself with no error, the SHA-1 or package name in Google Cloud does not match the build.
+
 ## Tests
 
-Every pull request runs three checks on GitHub Actions (`.github/workflows/ci.yml`):
+Every pull request runs four checks on GitHub Actions (`.github/workflows/ci.yml`):
 
 - **Backend tests** (`backend/tests`): upload handling (including oversized and "zip bomb" Word files), admin access rules, daily limits, model fallback and admin model order. Supabase and the AI models are replaced by in-memory fakes, so no keys or network are needed.
 - **Database security checks** (`supabase/tests`): the SQL scripts run twice on a real PostgreSQL, then the checks confirm that each user can only see their own history, nobody can edit it, results have a size cap, deleting an account deletes its history, and the usage and settings tables are closed to the browser.
 - **Frontend build**.
+- **Mobile app checks** (`mobile/`): TypeScript, Jest unit tests (`mobile/src/**/__tests__`: file checks, API errors, History dates, the saved feedback language and native Google login with its nonce) and `expo-doctor`.
 
 Run them locally:
 
@@ -122,20 +192,26 @@ python -m pytest
 
 # Database checks: needs PostgreSQL and the usual PG* variables pointing at an empty database
 bash ../supabase/tests/run.sh
+
+# Mobile app
+cd ../mobile
+npm test
+npx tsc --noEmit
 ```
 
 ## How It Works
 
-1. The user uploads a resume from the Next.js frontend.
+1. The user uploads a resume from the website or the Android app.
 2. The FastAPI backend extracts the text from the file.
 3. LangChain sends the text to a Groq-hosted LLM with a carefully written prompt.
-4. The analysis is returned to the frontend and displayed to the user.
+4. The analysis is returned to the website or app and displayed to the user.
 
 ### API endpoints
 
 | Method | Path            | What it does                                                      |
 |--------|-----------------|-------------------------------------------------------------------|
 | GET    | `/health`       | Health check                                                      |
+| GET    | `/usage`        | Today's AI requests for this visitor or logged-in user: `limit`, `used`, `remaining`, `guest` (uses none) |
 | POST   | `/analyze`      | Form: `file` (PDF or DOCX), optional `job_description`, `language` |
 | POST   | `/rewrite`      | JSON: `{ "text": "...", "job_description": "..." }` → 3 rewrites  |
 | POST   | `/improve`      | Form: `file` (PDF or DOCX), optional `job_description` → weak lines + fixes |
