@@ -68,6 +68,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      # Vitest unit tests for lib/ and components/, in frontend/__tests__.
+      - run: npm test
       - run: npm run build
 
   mobile:
