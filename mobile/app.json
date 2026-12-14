@@ -39,6 +39,12 @@
         "projectId": "4a93001e-8675-4bc7-8034-ae0de9a7bf88"
       }
     },
-    "owner": "smsoohaibs-team"
+    "owner": "smsoohaibs-team",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/4a93001e-8675-4bc7-8034-ae0de9a7bf88"
+    }
   }
 }
