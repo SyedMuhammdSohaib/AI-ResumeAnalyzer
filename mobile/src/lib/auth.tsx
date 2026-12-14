@@ -2,6 +2,7 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState } from "react";
 
+import { signOutOfGoogle } from "./googleNative";
 import { supabase } from "./supabase";
 
 type AuthState = {
@@ -45,7 +46,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signOut() {
     setGuest(false);
-    await supabase?.auth.signOut();
+    await Promise.all([supabase?.auth.signOut(), signOutOfGoogle()]);
   }
 
   return (
