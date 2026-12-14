@@ -1,12 +1,16 @@
 // "Continue with Google" through Supabase.
-// Supabase sends the user to Google and then back to `redirectTo`, which must be listed in
-// Supabase > Authentication > URL Configuration > Redirect URLs:
+// Android app builds use Google's native account sheet (googleNative.ts). Expo Go, web, and
+// builds without EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID use the browser login below.
+//
+// Browser login: Supabase sends the user to Google and then back to `redirectTo`, which must
+// be listed in Supabase > Authentication > URL Configuration > Redirect URLs:
 //   Expo Go:    exp://**              (the address contains the PC's IP and changes)
 //   App builds: resumeanalyzer://**   (the scheme in app.json)
 //   Web:        http://localhost:8081/** (Expo web, development)
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 
+import { canUseNativeGoogle, signInWithGoogleNative } from "./googleNative";
 import { authErrorMessage, supabase } from "./supabase";
 
 // Web: closes the Google popup once it lands back on this app.
@@ -37,6 +41,11 @@ function urlParams(url: string): Record<string, string> {
  * then shows the app.
  */
 export async function signInWithGoogle(): Promise<string | null> {
+  if (canUseNativeGoogle()) return signInWithGoogleNative();
+  return signInWithGoogleBrowser();
+}
+
+async function signInWithGoogleBrowser(): Promise<string | null> {
   if (!supabase) return "Accounts are not set up.";
   const redirectTo = googleRedirectUrl();
   const { data, error } = await supabase.auth.signInWithOAuth({
