@@ -1,6 +1,5 @@
 // Profile tab, after mobile/design/Profile.html: who is logged in, three stats (analyses,
 // best score, AI requests left today), settings rows, Admin (only for admins), Log out.
-import Constants from "expo-constants";
 import { router, useFocusEffect } from "expo-router";
 import {
   ChevronDown,
@@ -24,6 +23,12 @@ import { displayName, useAuth } from "@/lib/auth";
 import { loadHistory } from "@/lib/history";
 import { useResume } from "@/lib/resume";
 import { colors, fonts, fontSize, radius, space } from "@/lib/theme";
+import {
+  downloadNewUpdate,
+  restartIntoUpdate,
+  updatesEnabled,
+  versionLabel,
+} from "@/lib/updates";
 
 const PROVIDER_NAMES: Record<string, string> = {
   google: "Google",
@@ -35,6 +40,8 @@ type Server =
   | { state: "ok"; ms: number }
   | { state: "error"; message: string };
 
+type AppUpdate = "idle" | "checking" | "upToDate" | "ready" | "error";
+
 type Stats = { analyses: number; best: number | null };
 
 export default function ProfileScreen() {
@@ -45,11 +52,30 @@ export default function ProfileScreen() {
   const [usage, setUsage] = useState<UsageToday | null>(null);
   const [server, setServer] = useState<Server>({ state: "checking" });
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [appUpdate, setAppUpdate] = useState<AppUpdate>("idle");
   const userId = user?.id ?? null;
 
   const name = user ? displayName(user) : "Guest";
   const provider = user?.app_metadata?.provider as string | undefined;
-  const version = Constants.expoConfig?.version ?? "1.0.0";
+
+  // Only in an installed build: first tap checks and downloads, the next one restarts.
+  async function onAppVersion() {
+    if (appUpdate === "checking") return;
+    if (appUpdate === "ready") {
+      try {
+        await restartIntoUpdate();
+      } catch {
+        setAppUpdate("error");
+      }
+      return;
+    }
+    setAppUpdate("checking");
+    try {
+      setAppUpdate(await downloadNewUpdate());
+    } catch {
+      setAppUpdate("error");
+    }
+  }
 
   const checkServer = useCallback(async () => {
     setServer({ state: "checking" });
@@ -102,6 +128,14 @@ export default function ProfileScreen() {
       : server.state === "ok"
         ? `Connected · ${server.ms} ms`
         : "Not reachable. Tap to try again.";
+
+  const appVersionText = {
+    idle: updatesEnabled() ? `${versionLabel()} · Tap to check for updates` : versionLabel(),
+    checking: "Checking for updates…",
+    upToDate: `${versionLabel()} · Up to date`,
+    ready: "Update downloaded. Tap to restart.",
+    error: "Could not check for updates. Check the internet and tap to try again.",
+  }[appUpdate];
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.page}>
@@ -164,7 +198,14 @@ export default function ProfileScreen() {
           onPress={() => void checkServer()}
         />
         <Divider />
-        <Row icon={Info} title="About" detail={`Version ${version}`} />
+        <Row
+          icon={Info}
+          title="App version"
+          detail={appVersionText}
+          detailColor={appUpdate === "error" ? colors.red : undefined}
+          badge={appUpdate === "ready" ? "NEW" : undefined}
+          onPress={updatesEnabled() ? () => void onAppVersion() : undefined}
+        />
         {admin && (
           <>
             <Divider />

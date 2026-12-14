@@ -161,7 +161,21 @@ When it finishes, open the link it prints on the phone and install the APK. EAS 
 | `preview` | The installable app (APK). |
 | `development` | A development build: like Expo Go, but with this app's native code (needed to test native Google login). Install it, then run `npx expo start` without `--go`. |
 
-If you fork the project, remove `owner` and `extra.eas` from `mobile/app.json` and run `eas init` to link it to your own Expo account. Change `android.package` too.
+If you fork the project, remove `owner` and `extra.eas` from `mobile/app.json` and run `eas init` to link it to your own Expo account. Change `android.package` and `updates.url` too.
+
+### Publish an update without a new APK (EAS Update)
+
+Changes to the app's JavaScript (screens, text, styles, logic) can reach installed APKs without a new build:
+
+```bash
+cd mobile
+eas update --channel preview --environment preview --message "What changed"
+```
+
+- `--environment preview` takes the `EXPO_PUBLIC_*` values from the EAS **preview** environment, not from `mobile/.env`.
+- The app downloads the update the next time it is opened and runs it on the launch after that. In **Profile → App version**, tap to check now, then tap again to restart into it.
+- Each update only goes to builds with the same **runtime version** (`runtimeVersion: { "policy": "fingerprint" }` in `app.json`). It changes by itself when native code changes, such as a new native package, the icon or `app.json` settings. Then build a new APK instead. Both `eas update` and the build's page on expo.dev show the runtime version. If they differ, the update will not reach that APK.
+- Expo Go and development builds do not use EAS Update.
 
 ### Native Google login (optional)
 
