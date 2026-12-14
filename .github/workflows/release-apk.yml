@@ -1,0 +1,106 @@
+# Puts the Android APK on GitHub Releases, where the website's /download page links to it.
+#
+# - Push a tag like v1.0.1: builds a new APK on EAS (preview profile) and releases it.
+# - Actions tab -> "Release APK" -> Run workflow: releases the latest finished preview build,
+#   or builds a new one if you tick "new_build". Saves EAS builds (the free plan has a
+#   monthly limit).
+#
+# Needs the EXPO_TOKEN repository secret (expo.dev -> Account settings -> Access tokens).
+name: Release APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.0.1 (made from the chosen branch if it does not exist)"
+        required: true
+      new_build:
+        description: "Build a new APK on EAS (otherwise use the latest finished preview build)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-apk
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and release the APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      NEW_BUILD: ${{ github.event_name == 'push' || inputs.new_build }}
+      APK: AI-Resume-Analyzer.apk
+    steps:
+      - name: Check the Expo token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN secret: repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+        working-directory: .
+
+      - uses: actions/checkout@v5
+
+      # No npm cache: the repo-root .npmrc points the cache at a Windows path.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      # Uses the "preview" EAS environment variables, the same as a build from your computer.
+      - name: Build a new APK on EAS
+        if: env.NEW_BUILD == 'true'
+        run: npx --yes eas-cli@latest build --platform android --profile preview --non-interactive --wait --json > build.json
+
+      - name: Find the latest finished preview build
+        if: env.NEW_BUILD != 'true'
+        run: >
+          npx --yes eas-cli@latest build:list --platform android --build-profile preview
+          --distribution internal --status finished --limit 1 --non-interactive --json > build.json
+
+      - name: Download the APK
+        run: |
+          status=$(jq -r '.[0].status // empty' build.json)
+          url=$(jq -r '.[0].artifacts.buildUrl // empty' build.json)
+          if [ "$status" != "FINISHED" ] || [ -z "$url" ]; then
+            echo "::error::No finished APK found on EAS (status: ${status:-none})."
+            exit 1
+          fi
+          curl -fsSL "$url" -o "$APK"
+          sha256sum "$APK" | cut -d' ' -f1 > "$APK.sha256"
+          {
+            echo "APP_VERSION=$(jq -r '.[0].appVersion' build.json)"
+            echo "VERSION_CODE=$(jq -r '.[0].appBuildVersion' build.json)"
+            echo "BUILD_ID=$(jq -r '.[0].id' build.json)"
+            echo "SHA256=$(cat "$APK.sha256")"
+            echo "SIZE_MB=$(du -m "$APK" | cut -f1)"
+          } >> "$GITHUB_ENV"
+
+      - name: Create the GitHub release
+        run: |
+          cat > notes.md <<EOF
+          **Download:** \`$APK\` below (about ${SIZE_MB} MB). Android 7.0 or newer.
+          Install steps: https://ai-resume-analyzer-huf5.vercel.app/download
+
+          App version ${APP_VERSION} (build ${VERSION_CODE}) · EAS build \`${BUILD_ID}\`
+
+          SHA-256: \`${SHA256}\`
+          EOF
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" "$APK.sha256" --clobber
+          else
+            gh release create "$TAG" "$APK" "$APK.sha256" --target "$GITHUB_SHA" \
+              --title "AI Resume Analyzer $TAG" --notes-file notes.md --generate-notes
+          fi

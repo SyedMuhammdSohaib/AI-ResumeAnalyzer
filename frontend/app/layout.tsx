@@ -23,6 +23,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {children}
               <footer className="footer">
                 Powered by a FastAPI + Groq backend ·{" "}
+                <Link href="/download" className="text-link">
+                  Android App
+                </Link>
+                {" · "}
                 <Link href="/privacy" className="text-link">
                   Privacy Policy
                 </Link>
