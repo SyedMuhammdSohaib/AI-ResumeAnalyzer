@@ -71,14 +71,14 @@ select pg_temp.expect_error('service_role', null,
   $q$delete from public.history$q$, 'permission denied');
 
 do $$ begin
-  -- B deletes "everything" but only their own row goes.
+  -- B deletes "everything" but only their own row goes; A's three rows stay.
   perform pg_temp.count_as('authenticated', '22222222-2222-2222-2222-222222222222',
     'with d as (delete from public.history returning 1) select count(*) from d');
-  if (select count(*) from public.history) <> 2 then
+  if (select count(*) from public.history) <> 3 then
     raise exception 'a user deleted rows that are not theirs';
   end if;
   -- The service role (admin dashboard) can read every row.
-  if pg_temp.count_as('service_role', null, 'select count(*) from public.history') <> 2 then
+  if pg_temp.count_as('service_role', null, 'select count(*) from public.history') <> 3 then
     raise exception 'service role cannot read history';
   end if;
   -- Deleting an account deletes its history.
