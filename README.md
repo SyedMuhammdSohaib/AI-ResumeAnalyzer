@@ -194,7 +194,7 @@ Every pull request runs four checks on GitHub Actions (`.github/workflows/ci.yml
 
 - **Backend tests** (`backend/tests`): upload handling (including oversized and "zip bomb" Word files), admin access rules, daily limits, model fallback and admin model order. Supabase and the AI models are replaced by in-memory fakes, so no keys or network are needed.
 - **Database security checks** (`supabase/tests`): the SQL scripts run twice on a real PostgreSQL, then the checks confirm that each user can only see their own history, nobody can edit it, results have a size cap, deleting an account deletes its history, and the usage and settings tables are closed to the browser.
-- **Frontend build**.
+- **Frontend build** (`frontend/`): Vitest unit tests (`frontend/__tests__`: file checks and API errors, browser and account history, login error messages, and the resume upload, score ring and copy button components), then `next build`.
 - **Mobile app checks** (`mobile/`): TypeScript, Jest unit tests (`mobile/src/**/__tests__`: file checks, API errors, History dates, the saved feedback language and native Google login with its nonce) and `expo-doctor`.
 
 Run them locally:
@@ -206,6 +206,10 @@ python -m pytest
 
 # Database checks: needs PostgreSQL and the usual PG* variables pointing at an empty database
 bash ../supabase/tests/run.sh
+
+# Website
+cd ../frontend
+npm test
 
 # Mobile app
 cd ../mobile
