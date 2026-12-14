@@ -13,6 +13,7 @@ import {
   type HistoryEntry,
 } from "@/lib/history";
 import { useAuth } from "./AuthContext";
+import CopyButton from "./CopyButton";
 import { Results } from "./ResumeAnalyzer";
 import { InterviewResult } from "./InterviewQuestions";
 import { RoadmapResult } from "./SkillRoadmap";
@@ -24,12 +25,14 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "analysis", label: "Analyses" },
   { value: "roadmap", label: "Roadmaps" },
   { value: "interview", label: "Interviews" },
+  { value: "cover_letter", label: "Cover letters" },
 ];
 
 const KIND_LABELS: Record<HistoryEntry["kind"], string> = {
   analysis: "Analysis",
   roadmap: "Roadmap",
   interview: "Interview",
+  cover_letter: "Cover letter",
 };
 
 function formatDate(iso: string): string {
@@ -154,9 +157,10 @@ export default function History() {
           <h2>No history yet</h2>
           <p className="muted">
             Results from the <Link href="/analyze" className="text-link">Analyzer</Link>, the{" "}
-            <Link href="/skill-roadmap" className="text-link">Skill Roadmap</Link> and{" "}
-            <Link href="/interview-questions" className="text-link">Interview Questions</Link> are
-            saved here automatically, so you can see how your resume improves over time.
+            <Link href="/skill-roadmap" className="text-link">Skill Roadmap</Link>,{" "}
+            <Link href="/interview-questions" className="text-link">Interview Questions</Link> and{" "}
+            <Link href="/cover-letter" className="text-link">Cover Letter</Link> are saved here
+            automatically, so you can see how your resume improves over time.
           </p>
         </section>
       </div>
@@ -225,10 +229,14 @@ export default function History() {
                     <span>{entry.result.target_role}</span>
                     <span className="muted"> · {entry.result.gaps.length} skills</span>
                   </div>
-                ) : (
+                ) : entry.kind === "interview" ? (
                   <div className="history-metric">
                     <span>{entry.result.target_role}</span>
                     <span className="muted"> · {entry.result.questions.length} questions</span>
+                  </div>
+                ) : (
+                  <div className="history-metric">
+                    <span>{entry.result.job ?? "Cover letter"}</span>
                   </div>
                 )}
                 <div className="actions">
@@ -248,6 +256,14 @@ export default function History() {
               {isOpen && entry.kind === "analysis" && <Results data={entry.result} />}
               {isOpen && entry.kind === "roadmap" && <RoadmapResult data={entry.result} />}
               {isOpen && entry.kind === "interview" && <InterviewResult data={entry.result} />}
+              {isOpen && entry.kind === "cover_letter" && (
+                <div className="saved-letter">
+                  <p className="letter">{entry.result.cover_letter}</p>
+                  <div className="actions">
+                    <CopyButton text={entry.result.cover_letter} />
+                  </div>
+                </div>
+              )}
             </li>
           );
         })}

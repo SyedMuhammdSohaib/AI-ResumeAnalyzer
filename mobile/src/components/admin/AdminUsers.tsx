@@ -22,7 +22,12 @@ import {
   scoreColor,
   space,
 } from "@/lib/theme";
-import type { InterviewPrep, ResumeAnalysis, SkillRoadmap } from "@web/types";
+import type {
+  InterviewPrep,
+  ResumeAnalysis,
+  SavedCoverLetter,
+  SkillRoadmap,
+} from "@web/types";
 
 import { admin, providerName, relativeDay, shortDate } from "./adminStyles";
 
@@ -30,6 +35,7 @@ const KIND_LABELS: Record<AdminHistoryRow["kind"], string> = {
   analysis: "Analysis",
   roadmap: "Roadmap",
   interview: "Interview",
+  cover_letter: "Cover letter",
 };
 
 type Props = {
@@ -310,11 +316,22 @@ function HistoryRow({ row }: { row: AdminHistoryRow }) {
       {open && row.kind === "interview" && (
         <InterviewResult data={row.result as InterviewPrep} />
       )}
+      {open && row.kind === "cover_letter" && (
+        <Text style={styles.letter} selectable>
+          {(row.result as SavedCoverLetter | null)?.cover_letter ?? ""}
+        </Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  letter: {
+    fontFamily: fonts.body,
+    fontSize: fontSize.base,
+    lineHeight: 21,
+    color: colors.label,
+  },
   search: {
     height: 48,
     borderRadius: radius.lg,

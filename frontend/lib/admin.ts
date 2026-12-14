@@ -35,7 +35,7 @@ export interface AdminOverview {
 
 export interface AdminHistoryRow {
   id: string;
-  kind: "analysis" | "roadmap" | "interview";
+  kind: "analysis" | "roadmap" | "interview" | "cover_letter";
   file_name: string;
   result: unknown;
   created_at: string;

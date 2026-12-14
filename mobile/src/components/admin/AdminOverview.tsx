@@ -9,11 +9,12 @@ import { admin, providerName, shortDate } from "./adminStyles";
 
 const CHART_HEIGHT = 96;
 
-// History only stores these three kinds.
+// The kinds of result History stores.
 const KIND_NAMES: Record<string, string> = {
   analysis: "Resume Analyzer",
   roadmap: "Skill Roadmap",
   interview: "Interview Questions",
+  cover_letter: "Cover Letter",
 };
 
 const PROVIDER_COLORS = [

@@ -32,6 +32,12 @@ export interface CoverLetterResult {
   cover_letter: string;
 }
 
+/** A cover letter as saved in History: the letter and the job post's first line. */
+export interface SavedCoverLetter extends CoverLetterResult {
+  /** First line of the job description (usually the role or company), if one was given. */
+  job?: string;
+}
+
 export interface ImprovedLine {
   original: string;
   improved: string;

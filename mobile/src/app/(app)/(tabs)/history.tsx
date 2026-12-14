@@ -4,8 +4,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
   ChartNoAxesColumnIncreasing,
+  Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   History as HistoryIcon,
   MessageCircle,
   Search,
@@ -22,6 +24,7 @@ import {
 } from "react-native";
 
 import AnalysisResults from "@/components/AnalysisResults";
+import { useCopy } from "@/components/improve/ImproveParts";
 import InterviewResult from "@/components/InterviewResult";
 import RoadmapResult from "@/components/RoadmapResult";
 import { TabTitle } from "@/components/AppHeader";
@@ -44,24 +47,27 @@ type Kind = HistoryEntry["kind"];
 type Filter = "all" | Kind;
 type Analysis = Extract<HistoryEntry, { kind: "analysis" }>;
 
-// The app saves these three kinds (cover letters are not saved), so these are the filters.
+// One filter per kind the app saves.
 const FILTERS: { value: Filter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "analysis", label: "Analysis" },
-  { value: "roadmap", label: "Roadmap" },
+  { value: "cover_letter", label: "Cover letter" },
   { value: "interview", label: "Interview" },
+  { value: "roadmap", label: "Roadmap" },
 ];
 
 const EMPTY_FILTER: Record<Kind, string> = {
   analysis: "No analyses saved yet.",
   roadmap: "No skill roadmaps saved yet.",
   interview: "No interview questions saved yet.",
+  cover_letter: "No cover letters saved yet.",
 };
 
 const KIND_LABELS: Record<Kind, string> = {
   analysis: "Analysis",
   roadmap: "Roadmap",
   interview: "Interview",
+  cover_letter: "Cover letter",
 };
 
 /** Badge colors from Home: 80+ green, 70+ blue, otherwise amber. */
@@ -352,7 +358,8 @@ function EntryRow({
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  // Badge: the ATS score for an analysis, "RM" for a roadmap, "IQ" for interview questions.
+  // Badge: the ATS score for an analysis, "RM" for a roadmap, "IQ" for interview
+  // questions, "CL" for a cover letter.
   let mark: string;
   let badgeColors: { color: string; backgroundColor: string };
   let title: string;
@@ -368,10 +375,14 @@ function EntryRow({
     mark = "RM";
     badgeColors = { color: colors.purpleText, backgroundColor: colors.purpleSoft };
     title = `${entry.result.target_role} roadmap`;
-  } else {
+  } else if (entry.kind === "interview") {
     mark = "IQ";
     badgeColors = { color: colors.greenText, backgroundColor: colors.greenBadge };
     title = `${entry.result.target_role} questions`;
+  } else {
+    mark = "CL";
+    badgeColors = { color: colors.amberText, backgroundColor: colors.amberSoft };
+    title = entry.result.job ? `Cover letter, ${entry.result.job}` : `Cover letter, ${entry.fileName}`;
   }
   const meta = `${KIND_LABELS[entry.kind]} · ${when(entry.createdAt)}`;
 
@@ -414,6 +425,9 @@ function EntryRow({
           {entry.kind === "interview" && (
             <InterviewResult data={entry.result} />
           )}
+          {entry.kind === "cover_letter" && (
+            <SavedLetter letter={entry.result.cover_letter} />
+          )}
           <Pressable
             onPress={onDelete}
             accessibilityRole="button"
@@ -428,6 +442,31 @@ function EntryRow({
           </Pressable>
         </View>
       )}
+    </View>
+  );
+}
+
+/** A saved cover letter: the text and a Copy button. */
+function SavedLetter({ letter }: { letter: string }) {
+  const [copied, copy] = useCopy();
+  return (
+    <View style={styles.letterCard}>
+      <Text style={styles.letterText} selectable>
+        {letter}
+      </Text>
+      <Pressable
+        onPress={() => void copy(letter)}
+        accessibilityRole="button"
+        accessibilityLabel={copied ? "Copied" : "Copy letter"}
+        style={({ pressed }) => [styles.copyButton, pressed && styles.pressed]}
+      >
+        {copied ? (
+          <Check size={16} color={colors.green} strokeWidth={2} />
+        ) : (
+          <Copy size={16} color={colors.text} strokeWidth={1.9} />
+        )}
+        <Text style={styles.copyText}>{copied ? "Copied" : "Copy letter"}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -472,7 +511,7 @@ function EmptyState() {
       </View>
       <Text style={styles.emptyTitle}>No history yet</Text>
       <Text style={[styles.small, styles.center]}>
-        Results from the Analyzer, Skill Roadmap and Interview Questions are
+        Results from the Analyzer, Cover Letter, Skill Roadmap and Interview Questions are
         saved here automatically, so you can see how your resume improves over
         time.
       </Text>
@@ -639,6 +678,29 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.navBorder,
   },
+  letterCard: {
+    gap: space.xl,
+    padding: space.xxl,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSunken,
+  },
+  letterText: {
+    fontFamily: fonts.body,
+    fontSize: fontSize.base,
+    lineHeight: 21,
+    color: colors.label,
+  },
+  copyButton: {
+    height: size.touch,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+  },
+  copyText: { fontFamily: fonts.bodyMedium, fontSize: fontSize.md, color: colors.text },
   deleteButton: {
     height: 44,
     marginHorizontal: space.sm,

@@ -40,6 +40,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
 insert into public.history (kind, file_name, result) values ('analysis', 'a.pdf', '{"ats_score": 70}');
 insert into public.history (kind, file_name, result) values ('interview', 'a.pdf', '{}');
+insert into public.history (kind, file_name, result) values ('cover_letter', 'a.pdf', '{}');
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
 insert into public.history (kind, file_name, result) values ('roadmap', 'b.pdf', '{}');
 reset role;
