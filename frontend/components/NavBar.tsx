@@ -14,6 +14,7 @@ const SECTIONS = [
     links: [
       { href: "/", label: "Home" },
       { href: "/history", label: "History" },
+      { href: "/download", label: "Android App" },
     ],
   },
   { title: "Tools", links: TOOLS },

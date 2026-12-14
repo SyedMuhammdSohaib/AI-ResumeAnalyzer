@@ -4,6 +4,8 @@ An AI-powered web app and Android app that analyzes a resume and gives clear, us
 
 Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq**, **Next.js** and **Expo (React Native)**.
 
+**Get the Android app:** [download page](https://ai-resume-analyzer-huf5.vercel.app/download) (APK from [GitHub Releases](https://github.com/SyedMuhammdSohaib/AI-ResumeAnalyzer/releases/latest)).
+
 ## Features
 
 - Upload your resume (PDF or Word .docx) and get an instant AI analysis
@@ -175,10 +177,27 @@ When it finishes, open the link it prints on the phone and install the APK. EAS 
 
 | Profile (`eas.json`) | What you get |
 | --- | --- |
-| `preview` | The installable app (APK). |
+| `preview` | The installable app (APK). Each build raises the Android `versionCode` by itself (`autoIncrement`, stored on EAS), so a new APK installs over the old one. |
 | `development` | A development build: like Expo Go, but with this app's native code (needed to test native Google login). Install it, then run `npx expo start` without `--go`. |
 
 If you fork the project, remove `owner` and `extra.eas` from `mobile/app.json` and run `eas init` to link it to your own Expo account. Change `android.package` and `updates.url` too.
+
+### Release a new APK (GitHub Releases)
+
+The website's `/download` page links to `AI-Resume-Analyzer.apk` in the newest [GitHub release](https://github.com/SyedMuhammdSohaib/AI-ResumeAnalyzer/releases). The **Release APK** workflow (`.github/workflows/release-apk.yml`) makes those releases.
+
+One-time setup: create an access token on expo.dev (**Account settings → Access tokens**) and add it in GitHub under **Settings → Secrets and variables → Actions** as `EXPO_TOKEN`.
+
+- **New build:** push a version tag. The workflow builds the APK on EAS (`preview` profile and environment), then creates the release with the APK and its SHA-256 checksum.
+
+  ```bash
+  git tag v1.0.1
+  git push origin v1.0.1
+  ```
+
+- **No new build:** in GitHub, **Actions → Release APK → Run workflow**, type a tag such as `v1.0.1` and leave **new_build** off. It releases the latest finished `preview` build from EAS. This saves builds on the free EAS plan, which has a monthly limit.
+
+The download page checks GitHub for a new release once an hour. Until the first release it says the app is coming soon. Release APKs use the `preview` channel, so `eas update` reaches them too.
 
 ### Publish an update without a new APK (EAS Update)
 
