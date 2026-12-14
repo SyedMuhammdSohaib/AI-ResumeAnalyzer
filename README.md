@@ -155,7 +155,7 @@ Set these in `mobile/.env`, then restart `npx expo start`, because the values ar
 | --- | --- |
 | `EXPO_PUBLIC_API_URL` | The backend. For a local backend, start it with `uvicorn app.main:app --host 0.0.0.0 --port 8000` and use your PC's Wi-Fi IP, e.g. `http://192.168.1.10:8000`. `127.0.0.1` does not work: on the phone it means the phone itself. Or use your deployed backend. |
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Optional, for accounts. The same values as the website's `NEXT_PUBLIC_SUPABASE_*`. Never the `service_role` key. |
-| `EXPO_PUBLIC_SITE_URL` | Optional. The website's address, so sign-up and password-reset emails open its `/auth/callback` and `/reset-password` pages. |
+| `EXPO_PUBLIC_SITE_URL` | Optional. The website's address, so sign-up and password-reset emails open its `/auth/callback` and `/reset-password` pages, and Profile shows a **Privacy Policy** link to its `/privacy` page. Empty = no Privacy Policy link. |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Optional. Turns on native Google login in app builds (see below). |
 
 For Google login in Expo Go, add `exp://**` and `resumeanalyzer://**` to Supabase's **Redirect URLs**.

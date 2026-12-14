@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "What AI Resume Analyzer collects, why, and how long it is kept.",
 };
 
-const LAST_UPDATED = "December 4, 2026";
+const LAST_UPDATED = "December 14, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -16,8 +16,9 @@ export default function PrivacyPage() {
         <h1>Privacy Policy</h1>
         <p>
           Last updated: {LAST_UPDATED}. This page explains what AI Resume Analyzer collects when you
-          use it, why, and what happens to it. In short: your resume is used only to answer your
-          request and the file is not saved, and an account is optional.
+          use it, on this website or in the Android app, why, and what happens to it. In short: your
+          resume is used only to answer your request and the file is not saved, and an account is
+          optional.
         </p>
       </header>
 
@@ -63,14 +64,15 @@ export default function PrivacyPage() {
       <section className="card policy">
         <h2>History</h2>
         <p>
-          The History page keeps the results of your analyses, roadmaps and interview questions: the
-          file name, the scores and the feedback text, which can quote parts of your resume. It does
-          not keep the resume file itself.
+          The History page keeps the results of your analyses, roadmaps, interview questions and
+          cover letters: the file name, the scores and the AI&rsquo;s text, which can quote parts of
+          your resume. It does not keep the resume file itself.
         </p>
         <ul>
           <li>
-            <strong>Logged out:</strong> history is stored only in your own browser (local storage).
-            It never leaves your device and we cannot see it.
+            <strong>Logged out:</strong> history is stored only on your own device: in your browser
+            (local storage) on the website, or in the app&rsquo;s own storage on your phone. It never
+            leaves your device and we cannot see it.
           </li>
           <li>
             <strong>Logged in:</strong> history is saved to your account in Supabase so you see it
@@ -100,18 +102,41 @@ export default function PrivacyPage() {
           <li>your password, stored by Supabase in hashed form (we never see it);</li>
           <li>
             if you sign in with Google, the basic profile Google shares: your name, email address
-            and profile picture link.
+            and profile picture link. In the Android app you pick the Google account from your
+            phone&rsquo;s own account list, and Google shares the same basic profile.
           </li>
         </ul>
         <p>
           We use this only to let you log in. We do not sell it, share it for advertising or send
           you marketing email. Supabase sends account emails, such as sign-up confirmation and
-          password reset links. Your login session is kept in your browser until you log out.
+          password reset links. Your login session is kept in your browser, or in the app on your
+          phone, until you log out.
         </p>
         <p>
           The site owner can see account details (name, email, sign-in method, sign-up and last
           login dates) and saved History in an admin dashboard. This is used only to run the
           service, deal with abuse and delete accounts on request.
+        </p>
+      </section>
+
+      <section className="card policy">
+        <h2>The Android app</h2>
+        <p>
+          The Android app uses the same server, the same AI providers and the same accounts as this
+          website, so everything above applies to it too. In addition, the app keeps a few things
+          only on your phone:
+        </p>
+        <ul>
+          <li>your history, while you are logged out;</li>
+          <li>your login session, while you are logged in;</li>
+          <li>the feedback language you chose and the ticks on your improvement checklists.</li>
+        </ul>
+        <p>
+          These stay on the phone and are not sent to us. Logging out removes the login session,
+          and uninstalling the app (or clearing its storage in Android settings) removes all of
+          them. The app does not use advertising, analytics or tracking, and it does not ask for
+          access to your contacts, location, camera or files beyond the resume you choose to
+          upload.
         </p>
       </section>
 
