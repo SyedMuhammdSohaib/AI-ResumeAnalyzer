@@ -31,6 +31,7 @@ import { TabTitle } from "@/components/AppHeader";
 import { Text } from "@/components/Typography";
 import { useAuth } from "@/lib/auth";
 import { confirmAction } from "@/lib/confirm";
+import { historyDate } from "@/lib/dates";
 import {
   clearHistory,
   loadHistory,
@@ -77,22 +78,6 @@ function scoreBadge(score: number) {
   if (score >= 70)
     return { color: colors.accentText, backgroundColor: colors.accentSoft };
   return { color: colors.amberText, backgroundColor: colors.amberSoft };
-}
-
-/** "Today", "Yesterday", "9 Dec", or "9 Dec 2025" for an earlier year. */
-function when(iso: string): string {
-  const date = new Date(iso);
-  const now = new Date();
-  const startOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86_400_000);
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
-  });
 }
 
 export default function HistoryScreen() {
@@ -384,7 +369,7 @@ function EntryRow({
     badgeColors = { color: colors.amberText, backgroundColor: colors.amberSoft };
     title = entry.result.job ? `Cover letter, ${entry.result.job}` : `Cover letter, ${entry.fileName}`;
   }
-  const meta = `${KIND_LABELS[entry.kind]} · ${when(entry.createdAt)}`;
+  const meta = `${KIND_LABELS[entry.kind]} · ${historyDate(entry.createdAt)}`;
 
   return (
     <View style={[styles.entry, open && styles.entryOpen]}>

@@ -85,4 +85,6 @@ jobs:
       - run: npm ci
       # Also type-checks the shared types the app reads from frontend/lib/types.ts.
       - run: npx tsc --noEmit
+      # Jest unit tests (jest-expo preset), in mobile/src/**/__tests__.
+      - run: npm test -- --ci
       - run: npx expo-doctor
