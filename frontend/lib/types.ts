@@ -81,3 +81,47 @@ export interface InterviewPrep {
   target_role: string;
   questions: InterviewQuestion[];
 }
+
+// --- Feedback (backend /feedback and /admin/feedback) ---
+
+/** The tools whose results can be voted on. Only this name is sent, never the result. */
+export type FeedbackTool =
+  | "analysis"
+  | "cover_letter"
+  | "interview"
+  | "roadmap"
+  | "bullet_rewriter"
+  | "auto_improve";
+
+export const FEEDBACK_TOOL_LABELS: Record<FeedbackTool, string> = {
+  analysis: "Resume Analyzer",
+  auto_improve: "Auto-Improve",
+  bullet_rewriter: "Bullet Rewriter",
+  roadmap: "Skill Roadmap",
+  interview: "Interview Questions",
+  cover_letter: "Cover Letter",
+};
+
+/** Longest comment the backend accepts with a rating. */
+export const MAX_FEEDBACK_COMMENT = 500;
+
+export interface FeedbackComment {
+  rating: number;
+  comment: string;
+  platform: string;
+  created_at: string;
+  /** From an account (true) or a guest. Who exactly is not shown. */
+  account: boolean;
+}
+
+export interface FeedbackSummary {
+  /** False until supabase/feedback.sql has been run. */
+  set_up: boolean;
+  average_rating: number | null;
+  ratings: number;
+  people: number;
+  /** How many ratings had 1, 2, 3, 4 and 5 stars. */
+  stars: Record<string, number>;
+  comments: FeedbackComment[];
+  tools: { tool: FeedbackTool; up: number; down: number }[];
+}

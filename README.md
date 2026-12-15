@@ -20,6 +20,7 @@ Built as a beginner-friendly MVP using **LangChain**, **FastAPI**, **Groq**, **N
 - **Interview questions**: as many likely questions as you ask for (1-30, default 10) for your target role (technical, experience, behavioral, situational), each with why it is asked, a sample answer built from your resume and a tip
 - **History**: past analyses and roadmaps with a chart of how your ATS score improves; saved in your browser, or in your account (on every device) when you log in
 - **Optional accounts**: sign up or log in with email and password or with Google (Supabase Auth). Every tool still works without an account
+- **Feedback**: rate the app (1-5 stars and an optional comment, once a day) and answer "Was this helpful? 👍 👎" under each tool's result, on the website and in the app
 - Clean, modern web interface
 - **Android app** with every tool, the same accounts and the same history as the website (see [Mobile App](#mobile-app-android))
 - Fast responses powered by Groq's free cloud LLM API
@@ -275,6 +276,9 @@ npx tsc --noEmit
 | POST   | `/cover-letter` | Form: `file` (PDF or DOCX), `job_description` → cover letter text |
 | POST   | `/skill-roadmap` | Form: `file` (PDF or DOCX), optional `job_description`, `target_role`, `language` → learning roadmap |
 | POST   | `/interview-questions` | Form: `file` (PDF or DOCX), optional `job_description`, `target_role`, `language`, `count` (1-30, default 10) → interview questions with sample answers |
+| POST   | `/feedback/rating` | JSON: `{ "rating": 1-5, "comment": "..." \| null, "platform": "web" \| "android" }`. One per person per day (409 after that) |
+| POST   | `/feedback/helpful` | JSON: `{ "tool": "analysis" \| "auto_improve" \| "bullet_rewriter" \| "roadmap" \| "interview" \| "cover_letter", "helpful": true \| false, "platform": ... }`. Only the tool's name is saved, never the result |
+| GET    | `/admin/feedback` | Admin only: average rating, stars, people, recent comments and 👍/👎 per tool |
 
 ## Deployment
 
@@ -363,6 +367,7 @@ Auto-Improve asks the AI for the improved CV once and builds both the .docx and 
 
 - **Check usage** sends a one-word prompt to every configured model and shows which ones work, which are rate limited and which are misconfigured (wrong model name or API key). For Groq models it also shows the share of today's requests already used and when it resets, read from Groq's rate-limit headers. Gemini and OpenRouter don't report usage. Each model has 20 seconds to answer, so a heavy model (e.g. `gemini-3.8-flash`) can show as failing here while a light one (`gemini-3.5-flash-lite`) passes. Each check uses a little of each model's free limit, so it only runs when clicked. A warning appears when the main model has used 80% of today's requests.
 - **Reorder and turn off models** (↑ ↓, Make main, Turn off/on, Save order) to switch to another model before the main one runs out, without a redeploy. The order is saved in Supabase, so run [`supabase/settings.sql`](supabase/settings.sql) once. Every server picks it up within about 30 seconds. Models are still added or removed with the environment variables; new ones go to the end of a saved order. "Reset to default order" goes back to the environment's order.
+- **Feedback** shows the average rating, how many stars each rating got, how many people gave feedback, the 20 newest comments and the 👍/👎 count for each tool (a **Feedback** tab in the app). Run [`supabase/feedback.sql`](supabase/feedback.sql) once. The backend saves feedback with the service role: the table allows no reads or writes from the browser or the app, and a user's feedback is deleted with their account. Guests are counted by the same keyed IP hash as the daily limits. Until the SQL is run, sending feedback says it is not set up yet, and the dashboard says how to set it up.
 
 Add these to the **backend** Vercel project and redeploy:
 

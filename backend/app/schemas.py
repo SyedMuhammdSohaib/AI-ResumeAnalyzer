@@ -102,3 +102,56 @@ class UsageToday(BaseModel):
     used: int | None
     remaining: int | None
     guest: bool
+
+
+# --- Feedback (supabase/feedback.sql) ---
+
+Platform = Literal["web", "android"]
+# The tools whose results can be voted on. Only the name is stored, never the result.
+FeedbackTool = Literal[
+    "analysis", "cover_letter", "interview", "roadmap", "bullet_rewriter", "auto_improve"
+]
+MAX_FEEDBACK_COMMENT = 500
+
+
+class RatingRequest(BaseModel):
+    rating: int = Field(ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=MAX_FEEDBACK_COMMENT)
+    platform: Platform
+
+
+class HelpfulRequest(BaseModel):
+    tool: FeedbackTool
+    helpful: bool
+    platform: Platform
+
+
+class FeedbackSaved(BaseModel):
+    saved: bool
+
+
+class FeedbackComment(BaseModel):
+    rating: int
+    comment: str
+    platform: str
+    created_at: str
+    # Whether it came from an account or a guest. Who exactly is not shown.
+    account: bool
+
+
+class ToolFeedback(BaseModel):
+    tool: str
+    up: int
+    down: int
+
+
+class FeedbackSummary(BaseModel):
+    """What the admin dashboard shows. set_up is False until feedback.sql has been run."""
+
+    set_up: bool
+    average_rating: float | None
+    ratings: int
+    people: int
+    stars: dict[int, int]
+    comments: list[FeedbackComment]
+    tools: list[ToolFeedback]

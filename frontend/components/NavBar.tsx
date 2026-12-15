@@ -23,6 +23,7 @@ const SECTIONS = [
     links: [
       { href: "/about", label: "About" },
       { href: "/contact", label: "Contact" },
+      { href: "/feedback", label: "Rate the app" },
       { href: "/privacy", label: "Privacy" },
     ],
   },

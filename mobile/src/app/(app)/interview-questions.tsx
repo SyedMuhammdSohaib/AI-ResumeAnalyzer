@@ -22,6 +22,7 @@ import {
 } from "react-native";
 
 import { HeaderButton } from "@/components/AppHeader";
+import HelpfulPrompt from "@/components/HelpfulPrompt";
 import {
   Field,
   FieldLabel,
@@ -132,6 +133,7 @@ export default function InterviewQuestionsScreen() {
         <ScrollView style={styles.flex} contentContainerStyle={styles.page}>
           {error && <Text style={styles.error}>{error}</Text>}
           <InterviewResult data={result} showShare={false} />
+          <HelpfulPrompt tool="interview" />
         </ScrollView>
       </>
     );

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { postApi, postApiBlob, saveBlob } from "@/lib/api";
 import type { ImprovedCvText, ImprovedLine, ImproveResult } from "@/lib/types";
 import CopyButton from "./CopyButton";
+import HelpfulPrompt from "./HelpfulPrompt";
 import { useResume } from "./ResumeContext";
 
 type CvFormat = "docx" | "pdf";
@@ -147,6 +148,7 @@ export default function AutoImprove() {
               Download .txt
             </button>
           </div>
+          <HelpfulPrompt key={lines.map((l) => l.original).join("\n")} tool="auto_improve" />
         </>
       )}
     </section>

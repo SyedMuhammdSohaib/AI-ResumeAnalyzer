@@ -8,6 +8,7 @@ import type { InterviewPrep, InterviewQuestion } from "@/lib/types";
 import { useAuth } from "./AuthContext";
 import CopyButton from "./CopyButton";
 import LanguageSelect from "./LanguageSelect";
+import HelpfulPrompt from "./HelpfulPrompt";
 import { useResume } from "./ResumeContext";
 import ResumeInput from "./ResumeInput";
 
@@ -112,7 +113,12 @@ export default function InterviewQuestions() {
         )}
       </ResumeInput>
 
-      {result && <InterviewResult data={result} />}
+      {result && (
+        <>
+          <InterviewResult data={result} />
+          <HelpfulPrompt tool="interview" />
+        </>
+      )}
     </div>
   );
 }

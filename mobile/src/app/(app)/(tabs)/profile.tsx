@@ -12,6 +12,7 @@ import {
   LogOut,
   Server,
   ShieldCheck,
+  Star,
   type LucideIcon,
 } from "lucide-react-native";
 import { useCallback, useState } from "react";
@@ -19,6 +20,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { TabTitle } from "@/components/AppHeader";
 import LanguagePicker from "@/components/LanguagePicker";
+import RateApp from "@/components/RateApp";
 import { Text } from "@/components/Typography";
 import { useIsAdmin } from "@/lib/admin";
 import { API_BASE, OFFLINE_ERROR, getUsage, type UsageToday } from "@/lib/api";
@@ -58,6 +60,7 @@ export default function ProfileScreen() {
   const [usage, setUsage] = useState<UsageToday | null>(null);
   const [server, setServer] = useState<Server>({ state: "checking" });
   const [languageOpen, setLanguageOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
   const [appUpdate, setAppUpdate] = useState<AppUpdate>("idle");
   const userId = user?.id ?? null;
 
@@ -212,6 +215,15 @@ export default function ProfileScreen() {
           badge={appUpdate === "ready" ? "NEW" : undefined}
           onPress={updatesEnabled() ? () => void onAppVersion() : undefined}
         />
+        <Divider />
+        <Row
+          icon={Star}
+          title="Rate the app"
+          detail="Stars and a comment, once a day"
+          open={rateOpen}
+          onPress={() => setRateOpen((o) => !o)}
+        />
+        {rateOpen && <RateApp />}
         {PRIVACY_URL && (
           <>
             <Divider />

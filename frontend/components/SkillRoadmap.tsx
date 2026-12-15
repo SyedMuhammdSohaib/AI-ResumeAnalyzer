@@ -7,6 +7,7 @@ import { addHistory } from "@/lib/history";
 import type { SkillRoadmap as Roadmap } from "@/lib/types";
 import { useAuth } from "./AuthContext";
 import LanguageSelect from "./LanguageSelect";
+import HelpfulPrompt from "./HelpfulPrompt";
 import { useResume } from "./ResumeContext";
 import ResumeInput from "./ResumeInput";
 
@@ -73,7 +74,12 @@ export default function SkillRoadmap() {
         )}
       </ResumeInput>
 
-      {result && <RoadmapResult data={result} />}
+      {result && (
+        <>
+          <RoadmapResult data={result} />
+          <HelpfulPrompt tool="roadmap" />
+        </>
+      )}
     </div>
   );
 }

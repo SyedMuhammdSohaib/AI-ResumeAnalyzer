@@ -1722,3 +1722,105 @@ body {
 .download-steps li {
   margin-bottom: 8px;
 }
+
+/* --- Feedback: "Was this helpful?" and Rate the app --- */
+.helpful {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.helpful-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.helpful-row span {
+  flex: 1;
+}
+
+.helpful .error {
+  margin: 8px 0 0;
+}
+
+.helpful-thanks {
+  color: var(--green);
+  text-align: center;
+}
+
+.rate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.star {
+  background: transparent;
+  border: none;
+  padding: 2px 4px;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--track);
+  cursor: pointer;
+}
+
+.star.on {
+  color: var(--amber);
+}
+
+.star:focus-visible {
+  outline: 2px solid var(--accent);
+  border-radius: 6px;
+}
+
+.star-label {
+  margin: 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.rate-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.rate-thanks {
+  color: var(--green);
+  text-align: center;
+  font-size: 1.05rem;
+}
+
+.rate-privacy {
+  margin: 16px 0 0;
+  font-size: 0.85rem;
+}
+
+.feedback-comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feedback-comments li {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.feedback-comments p {
+  margin: 4px 0 0;
+}

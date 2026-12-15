@@ -1,4 +1,4 @@
-// Admin dashboard, after mobile/design/Admin.html: Overview, Users and AI models tabs.
+// Admin dashboard, after mobile/design/Admin.html: Overview, Users, AI models and Feedback tabs.
 // Profile lists it only for admins; the backend (ADMIN_EMAILS) refuses everyone else,
 // so opening it another way only shows the backend's "not an admin" message.
 import { Stack } from "expo-router";
@@ -14,6 +14,7 @@ import {
 
 import { HeaderButton } from "@/components/AppHeader";
 import { Text } from "@/components/Typography";
+import AdminFeedback from "@/components/admin/AdminFeedback";
 import AdminModels from "@/components/admin/AdminModels";
 import AdminOverview from "@/components/admin/AdminOverview";
 import AdminUsers from "@/components/admin/AdminUsers";
@@ -26,7 +27,7 @@ import {
 import { useAuth } from "@/lib/auth";
 import { colors, fonts, fontSize, radius, space } from "@/lib/theme";
 
-const TABS = ["Overview", "Users", "AI models"] as const;
+const TABS = ["Overview", "Users", "AI models", "Feedback"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function AdminScreen() {
@@ -121,6 +122,8 @@ export default function AdminScreen() {
           <Message text="Log in with an admin account to see this page." />
         ) : tab === "AI models" ? (
           <AdminModels token={accessToken} reloadKey={reloadKey} />
+        ) : tab === "Feedback" ? (
+          <AdminFeedback token={accessToken} reloadKey={reloadKey} />
         ) : error ? (
           <Message text={error} onRetry={refresh} />
         ) : !overview ? (

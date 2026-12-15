@@ -5,6 +5,7 @@ import { useState } from "react";
 import { postApi } from "@/lib/api";
 import type { RewriteResult } from "@/lib/types";
 import CopyButton from "./CopyButton";
+import HelpfulPrompt from "./HelpfulPrompt";
 import { useResume } from "./ResumeContext";
 
 export default function BulletRewriter() {
@@ -59,14 +60,17 @@ export default function BulletRewriter() {
         </p>
       )}
       {options.length > 0 && (
-        <ul className="options">
-          {options.map((option) => (
-            <li key={option}>
-              <span>{option}</span>
-              <CopyButton text={option} />
-            </li>
-          ))}
-        </ul>
+        <>
+          <ul className="options">
+            {options.map((option) => (
+              <li key={option}>
+                <span>{option}</span>
+                <CopyButton text={option} />
+              </li>
+            ))}
+          </ul>
+          <HelpfulPrompt key={options.join("\n")} tool="bullet_rewriter" />
+        </>
       )}
     </section>
   );

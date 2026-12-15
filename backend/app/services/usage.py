@@ -30,7 +30,7 @@ def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def _guest_key(request: Request) -> str:
+def guest_key(request: Request) -> str:
     # A keyed hash, so stored values can't be turned back into IP addresses.
     secret = (SUPABASE_SERVICE_ROLE_KEY or "").encode()
     digest = hmac.new(secret, _client_ip(request).encode(), hashlib.sha256).hexdigest()
@@ -55,7 +55,7 @@ async def _quota_for(request: Request) -> Quota | None:
             return Quota(f"user:{user['id']}", DAILY_LIMIT_USER, guest=False)
     if not DAILY_LIMIT_GUEST:
         return None
-    return Quota(_guest_key(request), DAILY_LIMIT_GUEST, guest=True)
+    return Quota(guest_key(request), DAILY_LIMIT_GUEST, guest=True)
 
 
 def _limit_message(quota: Quota) -> str:
