@@ -302,7 +302,7 @@ The backend includes `backend/api/index.py` and `backend/vercel.json`, so it can
    | `GROQ_MODEL` | LLM model to use | `openai/gpt-oss-120b` (or `llama-3.3-70b-versatile`) |
    | `GROQ_FALLBACK_MODEL` | Optional. Backup model used when `GROQ_MODEL` hits its free rate limit | `llama-3.3-70b-versatile` |
    | `GROQ_FALLBACK_MODELS` | Optional. More Groq models to try, in order, comma-separated | `openai/gpt-oss-20b,llama-3.1-8b-instant` |
-   | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional. Google Gemini, tried after every Groq model (key from aistudio.google.com) | a free Flash model name |
+   | `GEMINI_API_KEY`, `GEMINI_MODEL` | Optional. Google Gemini, tried after every Groq model (key from aistudio.google.com). Use a light model: heavier ones such as `gemini-3.8-flash` do not answer the Admin **Check usage** test within its 20 seconds | `gemini-3.5-flash-lite` |
    | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Optional. OpenRouter, tried last | a model ID ending in `:free` |
    | `DAILY_LIMIT_GUEST`, `DAILY_LIMIT_USER` | Optional. AI requests per day for visitors and logged-in users (needs `supabase/usage.sql`) | `5`, `20` |
    | `ALLOWED_ORIGINS` | Comma-separated list of allowed frontend origins (CORS) | `https://your-app.vercel.app,http://localhost:3000` |
@@ -361,7 +361,7 @@ Auto-Improve asks the AI for the improved CV once and builds both the .docx and 
 
 `/admin` shows sign-up and usage numbers, a 30-day sign-up chart and a searchable user list, where an admin can view a user's saved history, block or unblock them, or delete their account (which also deletes their history). Admins can't block or delete their own account. An **AI models** card manages the fallback list:
 
-- **Check usage** sends a one-word prompt to every configured model and shows which ones work, which are rate limited and which are misconfigured (wrong model name or API key). For Groq models it also shows the share of today's requests already used and when it resets, read from Groq's rate-limit headers. Gemini and OpenRouter don't report usage. Each check uses a little of each model's free limit, so it only runs when clicked. A warning appears when the main model has used 80% of today's requests.
+- **Check usage** sends a one-word prompt to every configured model and shows which ones work, which are rate limited and which are misconfigured (wrong model name or API key). For Groq models it also shows the share of today's requests already used and when it resets, read from Groq's rate-limit headers. Gemini and OpenRouter don't report usage. Each model has 20 seconds to answer, so a heavy model (e.g. `gemini-3.8-flash`) can show as failing here while a light one (`gemini-3.5-flash-lite`) passes. Each check uses a little of each model's free limit, so it only runs when clicked. A warning appears when the main model has used 80% of today's requests.
 - **Reorder and turn off models** (↑ ↓, Make main, Turn off/on, Save order) to switch to another model before the main one runs out, without a redeploy. The order is saved in Supabase, so run [`supabase/settings.sql`](supabase/settings.sql) once. Every server picks it up within about 30 seconds. Models are still added or removed with the environment variables; new ones go to the end of a saved order. "Reset to default order" goes back to the environment's order.
 
 Add these to the **backend** Vercel project and redeploy:
