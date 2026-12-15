@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "What AI Resume Analyzer collects, why, and how long it is kept.",
 };
 
-const LAST_UPDATED = "December 14, 2026";
+const LAST_UPDATED = "December 15, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -160,6 +160,34 @@ export default function PrivacyPage() {
           a one-way hash of the IP address, so the address itself is not stored. These counts are
           deleted after about a week.
         </p>
+      </section>
+
+      <section className="card policy">
+        <h2>Error reports</h2>
+        <p>
+          When something breaks on our server, such as an AI provider failing or a bug in our code,
+          the server sends an error report to{" "}
+          <a href="https://sentry.io/privacy/" target="_blank" rel="noopener noreferrer">
+            Sentry
+          </a>
+          , a service that helps us find and fix the problem. A report contains the kind of error,
+          the place in our code where it happened, the time, and the address of the page or tool
+          that was used.
+        </p>
+        <ul>
+          <li>
+            Reports never contain your resume, its text, the job description, your email address,
+            your name, your login or your account ID.
+          </li>
+          <li>
+            Before a report is sent, our server removes the request itself, masks anything that
+            looks like an email address, a file name or a key, and shortens every message.
+          </li>
+          <li>
+            Reports are sent only when an error happens, not for normal use. Sentry keeps them for
+            a limited time under its own privacy policy, linked above.
+          </li>
+        </ul>
       </section>
 
       <section className="card policy">
