@@ -159,7 +159,6 @@ Set these in `mobile/.env`, then restart `npx expo start`, because the values ar
 | `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Optional, for accounts. The same values as the website's `NEXT_PUBLIC_SUPABASE_*`. Never the `service_role` key. |
 | `EXPO_PUBLIC_SITE_URL` | Optional. The website's address, so sign-up and password-reset emails open its `/auth/callback` and `/reset-password` pages, and Profile shows a **Privacy Policy** link to its `/privacy` page. Empty = no Privacy Policy link. |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Optional. Turns on native Google login in app builds (see below). |
-| `EXPO_PUBLIC_SENTRY_DSN` | Optional. Sends crash and error reports to Sentry (see below). |
 
 For Google login in Expo Go, add `exp://**` and `resumeanalyzer://**` to Supabase's **Redirect URLs**.
 
@@ -213,33 +212,6 @@ eas update --channel preview --environment preview --message "What changed"
 - The app downloads the update the next time it is opened and runs it on the launch after that. In **Profile → App version**, tap to check now, then tap again to restart into it.
 - Each update only goes to builds with the same **runtime version** (`runtimeVersion: { "policy": "fingerprint" }` in `app.json`). It changes by itself when native code changes, such as a new native package, the icon or `app.json` settings. Then build a new APK instead. Both `eas update` and the build's page on expo.dev show the runtime version. If they differ, the update will not reach that APK.
 - Expo Go and development builds do not use EAS Update.
-
-### Crash reports (optional, Sentry)
-
-With `EXPO_PUBLIC_SENTRY_DSN` set, the app sends crashes (JavaScript and native) and errors to a Sentry **React Native** project. Without it, Sentry is not started. It needs an app build (APK); a new APK is needed once after adding Sentry, because it has native code.
-
-`mobile/src/lib/monitoring.ts` and `sentryScrub.ts` send no personal data:
-
-- No user, no IP address (`sendDefaultPii: false`), no screenshots or view hierarchy, no session replays, no tracing and no console logs.
-- Breadcrumbs keep screen changes and which request was made (method, address without the query, status). Taps, console messages and request bodies are dropped.
-- Before sending, every message has emails, file names and keys masked and is cut to 160 characters.
-
-EAS **preview** environment variables:
-
-| Variable | Visibility | What it is |
-| --- | --- | --- |
-| `EXPO_PUBLIC_SENTRY_DSN` | Plain text | The project's DSN. |
-| `SENTRY_ORG`, `SENTRY_PROJECT` | Plain text | Your Sentry organization and project slugs, for uploading source maps. |
-| `SENTRY_AUTH_TOKEN` | **Secret** | A Sentry auth token (Settings → Auth Tokens), for uploading source maps. Never in the app or in git. |
-
-With these, an EAS build uploads its source maps, so reports show the real file and line. Without the last three, set `SENTRY_DISABLE_AUTO_UPLOAD` = `true` instead, or the build may fail trying to upload.
-
-After an `eas update`, upload that update's source maps too:
-
-```bash
-cd mobile
-eas env:exec preview "npx @sentry/expo-upload-sourcemaps dist"
-```
 
 ### Native Google login (optional)
 

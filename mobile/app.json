@@ -39,8 +39,7 @@
             "backgroundColor": "#0b1020"
           }
         }
-      ],
-      "@sentry/react-native"
+      ]
     ],
     "extra": {
       "router": {
