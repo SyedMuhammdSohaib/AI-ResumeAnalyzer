@@ -7,6 +7,7 @@ import { addHistory, jobFromDescription } from "@/lib/history";
 import type { CoverLetterResult } from "@/lib/types";
 import { useAuth } from "./AuthContext";
 import CopyButton from "./CopyButton";
+import HelpfulPrompt from "./HelpfulPrompt";
 import { useResume } from "./ResumeContext";
 
 const MIN_JD_LENGTH = 20;
@@ -17,6 +18,8 @@ export default function CoverLetter() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
+  // Bumped for each new letter, so "Was this helpful?" asks again (not on edits).
+  const [letterId, setLetterId] = useState(0);
 
   const jd = jobDescription.trim();
   const ready = file !== null && jd.length >= MIN_JD_LENGTH;
@@ -31,6 +34,7 @@ export default function CoverLetter() {
       form.append("job_description", jd);
       const result = await postApi<CoverLetterResult>("/cover-letter", form);
       setLetter(result.cover_letter);
+      setLetterId((id) => id + 1);
       void addHistory(user, {
         kind: "cover_letter",
         fileName: file.name,
@@ -79,6 +83,7 @@ export default function CoverLetter() {
               Download .txt
             </button>
           </div>
+          <HelpfulPrompt key={letterId} tool="cover_letter" />
         </>
       )}
     </section>

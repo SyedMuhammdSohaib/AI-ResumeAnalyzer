@@ -73,6 +73,8 @@ class FakeSupabase:
         self.settings: dict = {}
         self.usage_table_missing = False
         self.settings_table_missing = False
+        self.feedback: list[dict] = []
+        self.feedback_table_missing = False
         self.calls: list[str] = []
 
     async def user_for_token(self, token):
@@ -124,12 +126,38 @@ class FakeSupabase:
         self.settings[key] = value
 
 
+    # Like supabase/feedback.sql: one rating per person per day, newest rows first.
+    async def add_feedback(self, row):
+        if self.feedback_table_missing:
+            raise supabase_admin.SupabaseAdminError(supabase_admin.FEEDBACK_MISSING, 503)
+        today = datetime.now(timezone.utc).date().isoformat()
+        if row["kind"] == "rating" and any(
+            f["kind"] == "rating" and f["person_key"] == row["person_key"] and f["day"] == today
+            for f in self.feedback
+        ):
+            return False
+        self.feedback.insert(0, {**row, "day": today, "created_at": iso()})
+        return True
+
+    async def feedback_today(self, person_key, kind):
+        if self.feedback_table_missing:
+            raise supabase_admin.SupabaseAdminError(supabase_admin.FEEDBACK_MISSING, 503)
+        today = datetime.now(timezone.utc).date().isoformat()
+        return sum(
+            1 for f in self.feedback
+            if f["person_key"] == person_key and f["kind"] == kind and f["day"] == today
+        )
+
+    async def list_feedback(self):
+        return None if self.feedback_table_missing else list(self.feedback)
+
+
 @pytest.fixture
 def supabase(monkeypatch):
     fake = FakeSupabase()
     for name in ("user_for_token", "list_users", "list_history_summary", "user_history",
                  "delete_user", "set_banned", "use_ai_credit", "refund_ai_credit", "ai_credits_used",
-                 "get_setting", "put_setting"):
+                 "get_setting", "put_setting", "add_feedback", "feedback_today", "list_feedback"):
         monkeypatch.setattr(supabase_admin, name, getattr(fake, name))
     app_settings._cache.clear()
     yield fake

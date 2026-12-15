@@ -23,6 +23,7 @@ import {
 } from "react-native";
 
 import { HeaderButton } from "@/components/AppHeader";
+import HelpfulPrompt from "@/components/HelpfulPrompt";
 import {
   Field,
   FieldLabel,
@@ -52,6 +53,8 @@ export default function CoverLetterScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
+  // Counts the letters written, so "Was this helpful?" asks again after "Write again".
+  const [letterId, setLetterId] = useState(0);
   const [showLetter, setShowLetter] = useState(false);
   const [copied, copy] = useCopy();
 
@@ -83,6 +86,7 @@ export default function CoverLetterScreen() {
         resumeForm(file, jd),
       );
       setLetter(result.cover_letter);
+      setLetterId((n) => n + 1);
       setShowLetter(true);
       void addHistory(user, {
         kind: "cover_letter",
@@ -208,6 +212,8 @@ export default function CoverLetterScreen() {
                 </Text>
               </Pressable>
             </View>
+            {/* Asks again for each new letter, not after every edit to it. */}
+            <HelpfulPrompt key={letterId} tool="cover_letter" />
           </ScrollView>
         </KeyboardAvoidingView>
       </>

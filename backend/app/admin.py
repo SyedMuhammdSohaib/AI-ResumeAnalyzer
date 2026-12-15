@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from .config import ADMIN_EMAILS
+from .schemas import FeedbackComment, FeedbackSummary, ToolFeedback
 from .services import app_settings, supabase_admin
 from .services.analyzer import (
     MODEL_ORDER_SETTING,
@@ -310,3 +311,58 @@ async def models_check(_: dict = Depends(require_admin)) -> list[ModelCheck]:
         return [ModelCheck(**row) for row in await check_models()]
     except RuntimeError as exc:  # e.g. GROQ_API_KEY or GROQ_MODEL missing
         raise HTTPException(status_code=503, detail=str(exc))
+
+
+# Tools in the order the apps list them, so the dashboard reads the same way.
+FEEDBACK_TOOLS = (
+    "analysis", "auto_improve", "bullet_rewriter", "roadmap", "interview", "cover_letter"
+)
+RECENT_COMMENTS = 20
+
+
+def summarize_feedback(rows: list[dict[str, Any]] | None) -> FeedbackSummary:
+    """Ratings, recent comments and thumbs per tool. rows are newest first."""
+    if rows is None:
+        return FeedbackSummary(
+            set_up=False, average_rating=None, ratings=0, people=0,
+            stars={n: 0 for n in range(1, 6)}, comments=[], tools=[],
+        )
+    ratings = [r for r in rows if r.get("kind") == "rating" and r.get("rating")]
+    stars = Counter(int(r["rating"]) for r in ratings)
+    comments = [
+        FeedbackComment(
+            rating=int(r["rating"]),
+            comment=r["comment"],
+            platform=r.get("platform") or "",
+            created_at=r.get("created_at") or "",
+            account=bool(r.get("user_id")),
+        )
+        for r in ratings
+        if (r.get("comment") or "").strip()
+    ][:RECENT_COMMENTS]
+    votes = Counter(
+        (r.get("tool"), bool(r.get("helpful"))) for r in rows if r.get("kind") == "helpful"
+    )
+    return FeedbackSummary(
+        set_up=True,
+        average_rating=round(sum(stars[n] * n for n in stars) / len(ratings), 2)
+        if ratings
+        else None,
+        ratings=len(ratings),
+        people=len({r.get("person_key") for r in rows if r.get("person_key")}),
+        stars={n: stars.get(n, 0) for n in range(1, 6)},
+        comments=comments,
+        tools=[
+            ToolFeedback(tool=tool, up=votes[(tool, True)], down=votes[(tool, False)])
+            for tool in FEEDBACK_TOOLS
+        ],
+    )
+
+
+@router.get("/feedback", response_model=FeedbackSummary)
+async def feedback(_: dict = Depends(require_admin)) -> FeedbackSummary:
+    """App ratings, recent comments and "Was this helpful?" votes per tool."""
+    try:
+        return summarize_feedback(await supabase_admin.list_feedback())
+    except supabase_admin.SupabaseAdminError as exc:
+        raise _error(exc)

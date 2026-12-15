@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 psql -q -v ON_ERROR_STOP=1 -f tests/stub_supabase.sql
 # Every script must be safe to run twice.
 for round in 1 2; do
-  for script in history.sql usage.sql settings.sql; do
+  for script in history.sql usage.sql settings.sql feedback.sql; do
     psql -q -v ON_ERROR_STOP=1 -f "$script" 2>&1 | grep -v NOTICE || true
     test "${PIPESTATUS[0]}" -eq 0
   done

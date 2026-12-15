@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from pydantic import TypeAdapter, ValidationError
 
 from .admin import router as admin_router
+from .feedback import router as feedback_router
 from .config import ALLOWED_ORIGINS, MAX_FILE_SIZE
 from .schemas import (
     CoverLetter,
@@ -71,6 +72,7 @@ app.add_middleware(
 )
 
 app.include_router(admin_router)
+app.include_router(feedback_router)
 
 # Vercel sets VERCEL=1; there, requests can arrive rewritten to the function path.
 if ON_VERCEL:

@@ -141,6 +141,30 @@ export default function PrivacyPage() {
       </section>
 
       <section className="card policy">
+        <h2>Feedback</h2>
+        <p>
+          You can rate the app (1 to 5 stars, with an optional comment) and answer &ldquo;Was this
+          helpful?&rdquo; under a tool&rsquo;s result. Giving feedback is optional. When you do, our
+          server saves it in our Supabase database:
+        </p>
+        <ul>
+          <li>the stars and your comment, or which tool you voted on and thumbs up or down;</li>
+          <li>whether you used the website or the Android app, and the date;</li>
+          <li>
+            your account ID if you are logged in, or, for guests, a one-way code made from your
+            network (IP) address, so that a person can rate only once a day. The address itself is
+            not saved.
+          </li>
+        </ul>
+        <p>
+          A vote never contains your resume, its text, the job description or the tool&rsquo;s
+          result. Please don&rsquo;t write personal details in a comment. Only the admin can read
+          feedback, and it is never shown publicly. Feedback from an account is deleted when the
+          account is deleted.
+        </p>
+      </section>
+
+      <section className="card policy">
         <h2>Hosting, cookies and tracking</h2>
         <p>
           The site and server are hosted on{" "}
@@ -193,7 +217,10 @@ export default function PrivacyPage() {
       <section className="card policy">
         <h2>Your choices</h2>
         <ul>
-          <li>Use the tools without an account, and nothing about you is stored by us.</li>
+          <li>
+            Use the tools without an account, and nothing about you is stored by us, apart from
+            feedback you choose to give.
+          </li>
           <li>Delete single results or all of your history from the History page.</li>
           <li>
             To delete your account and its data, contact us through the{" "}

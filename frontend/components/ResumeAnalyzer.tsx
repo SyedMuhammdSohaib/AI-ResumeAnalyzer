@@ -7,6 +7,7 @@ import { addHistory } from "@/lib/history";
 import type { ResumeAnalysis } from "@/lib/types";
 import { useAuth } from "./AuthContext";
 import LanguageSelect from "./LanguageSelect";
+import HelpfulPrompt from "./HelpfulPrompt";
 import { useResume } from "./ResumeContext";
 import ResumeInput from "./ResumeInput";
 import ScoreRing from "./ScoreRing";
@@ -67,7 +68,12 @@ export default function ResumeAnalyzer() {
         )}
       </ResumeInput>
 
-      {result && <Results data={result} />}
+      {result && (
+        <>
+          <Results data={result} />
+          <HelpfulPrompt tool="analysis" />
+        </>
+      )}
     </div>
   );
 }

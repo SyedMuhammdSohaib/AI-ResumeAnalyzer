@@ -12,6 +12,7 @@ describe("Privacy Policy page", () => {
       "History",
       "Accounts (optional)",
       "The Android app",
+      "Feedback",
       "Hosting, cookies and tracking",
       "Error reports",
       "Your choices",
@@ -34,6 +35,15 @@ describe("Privacy Policy page", () => {
     render(<PrivacyPage />);
 
     expect(screen.getByText(/interview questions and\s+cover letters/)).toBeInTheDocument();
+  });
+
+  it("says feedback never holds the resume or result, and guests are kept by a code", () => {
+    render(<PrivacyPage />);
+
+    expect(
+      screen.getByText(/A vote never contains your resume, its text, the job description/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/one-way code made from your\s+network \(IP\) address/)).toBeInTheDocument();
   });
 
   it("says error reports never hold the resume or email", () => {

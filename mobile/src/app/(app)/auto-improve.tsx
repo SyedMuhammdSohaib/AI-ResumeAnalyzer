@@ -16,6 +16,7 @@ import {
 } from "react-native";
 
 import { HeaderButton } from "@/components/AppHeader";
+import HelpfulPrompt from "@/components/HelpfulPrompt";
 import {
   Field,
   FieldLabel,
@@ -190,6 +191,8 @@ export default function AutoImproveScreen() {
           {lines.map((line, i) => (
             <LineCard key={`${i}-${line.original}`} line={line} />
           ))}
+
+          <HelpfulPrompt key={lines.map((l) => l.original).join("\n")} tool="auto_improve" />
 
           {errorText}
           <CvCard

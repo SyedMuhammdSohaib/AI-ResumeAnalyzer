@@ -199,3 +199,70 @@ async def put_setting(key: str, value) -> None:
             "The settings table is missing. Run supabase/settings.sql in Supabase.", 503
         )
     _check(response, "save settings")
+
+
+# --- Feedback (supabase/feedback.sql) ---
+
+FEEDBACK_MISSING = "Feedback is not set up yet. Run supabase/feedback.sql in Supabase."
+
+
+async def add_feedback(row: dict[str, Any]) -> bool:
+    """Save one feedback row. False when it breaks the one-rating-a-day rule."""
+    response = await _request(
+        "POST",
+        "/rest/v1/feedback",
+        json=row,
+        headers={**_service_headers(), "Prefer": "return=minimal"},
+    )
+    if response.status_code == 404:
+        raise SupabaseAdminError(FEEDBACK_MISSING, 503)
+    if response.status_code == 409:
+        return False
+    _check(response, "save the feedback")
+    return True
+
+
+async def feedback_today(person_key: str, kind: str) -> int:
+    """How many feedback rows of this kind the person sent today (UTC)."""
+    today = datetime.now(timezone.utc).date().isoformat()
+    response = await _request(
+        "GET",
+        "/rest/v1/feedback",
+        params={
+            "select": "id",
+            "person_key": f"eq.{person_key}",
+            "kind": f"eq.{kind}",
+            "day": f"eq.{today}",
+        },
+        headers=_service_headers(),
+    )
+    if response.status_code == 404:
+        raise SupabaseAdminError(FEEDBACK_MISSING, 503)
+    _check(response, "read today's feedback")
+    return len(response.json())
+
+
+async def list_feedback() -> list[dict[str, Any]] | None:
+    """Every feedback row, newest first, or None if feedback.sql hasn't been run."""
+    rows: list[dict[str, Any]] = []
+    offset = 0
+    while True:
+        response = await _request(
+            "GET",
+            "/rest/v1/feedback",
+            params={
+                "select": "kind,rating,comment,tool,helpful,platform,user_id,person_key,created_at",
+                "order": "created_at.desc",
+                "limit": PAGE_SIZE,
+                "offset": offset,
+            },
+            headers=_service_headers(),
+        )
+        if response.status_code == 404:
+            return None
+        _check(response, "read feedback")
+        batch = response.json()
+        rows.extend(batch)
+        if len(batch) < PAGE_SIZE:
+            return rows
+        offset += PAGE_SIZE

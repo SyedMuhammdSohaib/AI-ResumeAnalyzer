@@ -18,6 +18,7 @@ import {
   FieldLabel,
   JobDescriptionField,
 } from "@/components/form/FormParts";
+import HelpfulPrompt from "@/components/HelpfulPrompt";
 import { useCopy } from "@/components/improve/ImproveParts";
 import { Text, TextInput } from "@/components/Typography";
 import { postApi } from "@/lib/api";
@@ -201,6 +202,8 @@ export default function BulletRewriterScreen() {
                 onUse={() => polishOption(option)}
               />
             ))}
+            {/* Asks again for each new set of options. */}
+            <HelpfulPrompt key={result.options.join("\n")} tool="bullet_rewriter" />
           </View>
         )}
       </ScrollView>

@@ -20,6 +20,7 @@ import {
 
 import AnalysisResults, { scoreHeadline } from "@/components/AnalysisResults";
 import { HeaderButton } from "@/components/AppHeader";
+import HelpfulPrompt from "@/components/HelpfulPrompt";
 import {
   Field,
   FieldLabel,
@@ -147,6 +148,7 @@ export default function AnalyzerScreen() {
         />
         <ScrollView style={styles.flex} contentContainerStyle={styles.page}>
           <AnalysisResults data={result.data} />
+          <HelpfulPrompt tool="analysis" />
           <Pressable
             onPress={() => router.navigate("/auto-improve")}
             accessibilityRole="button"

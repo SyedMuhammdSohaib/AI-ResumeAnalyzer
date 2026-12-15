@@ -20,6 +20,7 @@ import {
 } from "react-native";
 
 import { HeaderButton } from "@/components/AppHeader";
+import HelpfulPrompt from "@/components/HelpfulPrompt";
 import {
   Field,
   FieldLabel,
@@ -120,6 +121,7 @@ export default function SkillRoadmapScreen() {
         <ScrollView style={styles.flex} contentContainerStyle={styles.page}>
           {error && <Text style={styles.error}>{error}</Text>}
           <RoadmapResult data={result} />
+          <HelpfulPrompt tool="roadmap" />
         </ScrollView>
       </>
     );

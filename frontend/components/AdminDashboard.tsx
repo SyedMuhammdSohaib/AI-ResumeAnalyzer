@@ -17,7 +17,15 @@ import {
   type ModelCheck,
   type ModelEntry,
 } from "@/lib/admin";
-import type { InterviewPrep, ResumeAnalysis, SavedCoverLetter, SkillRoadmap } from "@/lib/types";
+import { getFeedbackSummary } from "@/lib/feedback";
+import {
+  FEEDBACK_TOOL_LABELS,
+  type FeedbackSummary,
+  type InterviewPrep,
+  type ResumeAnalysis,
+  type SavedCoverLetter,
+  type SkillRoadmap,
+} from "@/lib/types";
 import { useAuth } from "./AuthContext";
 import { InterviewResult } from "./InterviewQuestions";
 import { Results } from "./ResumeAnalyzer";
@@ -133,6 +141,8 @@ export default function AdminDashboard() {
       <Stats stats={data.stats} />
       <SignupChart days={data.stats.signups_by_day} />
       <ModelsManager token={accessToken!} />
+      {/* Remounted by Refresh, so it loads again too. */}
+      <FeedbackPanel key={data.generated_at} token={accessToken!} />
 
       <section className="card">
         <div className="admin-users-head">
@@ -194,6 +204,129 @@ function Stats({ stats }: { stats: AdminOverview["stats"] }) {
           <Breakdown counts={stats.results_by_kind} labels={KIND_LABELS} />
         </section>
       </div>
+    </>
+  );
+}
+
+/** App ratings, recent comments and "Was this helpful?" per tool. */
+function FeedbackPanel({ token }: { token: string }) {
+  const [summary, setSummary] = useState<FeedbackSummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getFeedbackSummary(token).then(
+      (s) => !cancelled && setSummary(s),
+      (err: Error) => !cancelled && setError(err.message),
+    );
+    return () => {
+      cancelled = true;
+    };
+    // Not keyed on the token: it changes on every refresh of the login.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (error) {
+    return (
+      <section className="card">
+        <h2>Feedback</h2>
+        <p className="error" role="alert">
+          {error}
+        </p>
+      </section>
+    );
+  }
+  if (!summary) {
+    return (
+      <section className="card">
+        <h2>Feedback</h2>
+        <p className="muted">Loading…</p>
+      </section>
+    );
+  }
+  if (!summary.set_up) {
+    return (
+      <section className="card">
+        <h2>Feedback</h2>
+        <p className="muted">
+          Not set up yet. Run <code>supabase/feedback.sql</code> in the Supabase SQL editor.
+        </p>
+      </section>
+    );
+  }
+
+  const maxStars = Math.max(1, ...Object.values(summary.stars));
+  return (
+    <>
+      <div className="grid-2">
+        <section className="card">
+          <h2>App rating</h2>
+          <p>
+            <strong className="stat-value">
+              {summary.average_rating === null ? "–" : summary.average_rating.toFixed(1)}
+            </strong>{" "}
+            <span className="muted">
+              ★ · {summary.ratings} {summary.ratings === 1 ? "rating" : "ratings"} ·{" "}
+              {summary.people} {summary.people === 1 ? "person" : "people"} gave feedback
+            </span>
+          </p>
+          <div className="bars">
+            {[5, 4, 3, 2, 1].map((n) => {
+              const count = summary.stars[String(n)] ?? 0;
+              return (
+                <div className="bar-row" key={n}>
+                  <span className="bar-label">{n} ★</span>
+                  <div className="track">
+                    <div className="fill mid" style={{ width: `${(count / maxStars) * 100}%` }} />
+                  </div>
+                  <span className="bar-value">{count}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+        <section className="card">
+          <h2>Was this helpful?</h2>
+          <div className="bars">
+            {summary.tools.map((t) => {
+              const total = t.up + t.down;
+              return (
+                <div className="bar-row" key={t.tool}>
+                  <span className="bar-label">{FEEDBACK_TOOL_LABELS[t.tool] ?? t.tool}</span>
+                  <div className="track">
+                    <div
+                      className="fill good"
+                      style={{ width: total ? `${(t.up / total) * 100}%` : "0%" }}
+                    />
+                  </div>
+                  <span className="bar-value">
+                    👍 {t.up} · 👎 {t.down}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+      <section className="card">
+        <h2>Recent comments</h2>
+        {summary.comments.length === 0 ? (
+          <p className="muted">No comments yet.</p>
+        ) : (
+          <ul className="feedback-comments">
+            {summary.comments.map((c, i) => (
+              <li key={`${c.created_at}-${i}`}>
+                <span className="muted">
+                  {"★".repeat(c.rating)} · {formatDate(c.created_at)} ·{" "}
+                  {c.platform === "android" ? "Android" : "Website"} ·{" "}
+                  {c.account ? "Account" : "Guest"}
+                </span>
+                <p>{c.comment}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

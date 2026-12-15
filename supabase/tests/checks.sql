@@ -115,6 +115,71 @@ select pg_temp.expect_error('authenticated', '22222222-2222-2222-2222-2222222222
   $q$insert into public.app_settings (key, value) values ('model_order', '{}')$q$,
   'permission denied');
 
+-- feedback: only the service role can add or read it; the shape and the one-rating-a-day
+-- rule hold even for the service role.
+select pg_temp.expect_error('anon', null,
+  $q$select count(*) from public.feedback$q$, 'permission denied');
+select pg_temp.expect_error('authenticated', '22222222-2222-2222-2222-222222222222',
+  $q$select count(*) from public.feedback$q$, 'permission denied');
+select pg_temp.expect_error('anon', null,
+  $q$insert into public.feedback (kind, rating, platform, person_key)
+     values ('rating', 5, 'web', 'ip:x')$q$, 'permission denied');
+select pg_temp.expect_error('authenticated', '22222222-2222-2222-2222-222222222222',
+  $q$insert into public.feedback (kind, rating, platform, person_key, user_id)
+     values ('rating', 5, 'web', 'user:22222222-2222-2222-2222-222222222222',
+             '22222222-2222-2222-2222-222222222222')$q$, 'permission denied');
+
+do $$ begin
+  if pg_temp.count_as('service_role', null,
+       $q$with i as (insert into public.feedback (kind, rating, comment, platform, person_key, user_id)
+          values ('rating', 4, 'Nice', 'android', 'user:22222222-2222-2222-2222-222222222222',
+                  '22222222-2222-2222-2222-222222222222') returning 1) select count(*) from i$q$) <> 1 then
+    raise exception 'service role cannot add a rating';
+  end if;
+  if pg_temp.count_as('service_role', null,
+       $q$with i as (insert into public.feedback (kind, tool, helpful, platform, person_key)
+          values ('helpful', 'analysis', true, 'web', 'ip:guest'),
+                 ('helpful', 'analysis', false, 'web', 'ip:guest') returning 1)
+          select count(*) from i$q$) <> 2 then
+    raise exception 'service role cannot add votes';
+  end if;
+end $$;
+
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, rating, platform, person_key, user_id)
+     values ('rating', 5, 'web', 'user:22222222-2222-2222-2222-222222222222',
+             '22222222-2222-2222-2222-222222222222')$q$, 'feedback_one_rating_a_day');
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, rating, platform, person_key)
+     values ('rating', 6, 'web', 'ip:a')$q$, 'feedback_shape_check');
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, rating, tool, platform, person_key)
+     values ('rating', 5, 'analysis', 'web', 'ip:b')$q$, 'feedback_shape_check');
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, tool, helpful, comment, platform, person_key)
+     values ('helpful', 'analysis', true, 'resume text', 'web', 'ip:c')$q$,
+  'feedback_shape_check');
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, tool, helpful, platform, person_key)
+     values ('helpful', 'other', true, 'web', 'ip:c')$q$, 'feedback_shape_check');
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, rating, comment, platform, person_key)
+     values ('rating', 5, repeat('x', 501), 'web', 'ip:d')$q$, 'feedback_comment_check');
+select pg_temp.expect_error('service_role', null,
+  $q$insert into public.feedback (kind, rating, platform, person_key)
+     values ('rating', 5, 'ios', 'ip:e')$q$, 'feedback_platform_check');
+
+do $$ begin
+  -- Deleting an account deletes its feedback; guests' votes stay.
+  delete from auth.users where id = '22222222-2222-2222-2222-222222222222';
+  if (select count(*) from public.feedback where person_key like 'user:%') <> 0 then
+    raise exception 'feedback survived account deletion';
+  end if;
+  if (select count(*) from public.feedback) <> 2 then
+    raise exception 'guest votes were lost';
+  end if;
+end $$;
+
 rollback;
 
 \o
