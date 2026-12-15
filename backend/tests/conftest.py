@@ -19,6 +19,7 @@ os.environ.update(
     DAILY_LIMIT_GUEST="2",
     DAILY_LIMIT_USER="3",
     ALLOWED_ORIGINS="http://localhost:3000",
+    SENTRY_DSN="",
 )
 
 import io  # noqa: E402

@@ -42,10 +42,14 @@ from .services.docx_builder import build_docx
 from .services.pdf_builder import build_pdf
 from .services import usage
 from .services.pdf import ResumeValidationError, extract_text
+from .monitoring import init_sentry
 from .vercel import VercelPathMiddleware
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("resume-analyzer")
+
+# Error reports to Sentry, only when SENTRY_DSN is set. Started before the app is made.
+init_sentry()
 
 # The interactive API docs stay available locally but are off on Vercel (production).
 ON_VERCEL = bool(os.getenv("VERCEL"))
@@ -98,9 +102,12 @@ async def ai_quota(request: Request) -> AsyncIterator[None]:
 
 def _ai_error(exc: RuntimeError) -> HTTPException:
     message = str(exc)
+    busy = isinstance(exc, AIServiceError) and exc.status_code == 429
+    # logger.error is also an error report in Sentry (when on). Every model being busy
+    # is expected on a heavy day, so it is only a warning, not a report.
+    (logger.warning if busy else logger.error)("AI request failed: %s", message)
     if "is not set" in message:
         return HTTPException(status_code=503, detail=message)
-    logger.error("AI request failed: %s", message)
     if isinstance(exc, AIServiceError):
         return HTTPException(status_code=exc.status_code, detail=exc.message)
     return HTTPException(

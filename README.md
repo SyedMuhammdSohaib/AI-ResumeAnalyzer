@@ -306,8 +306,22 @@ The backend includes `backend/api/index.py` and `backend/vercel.json`, so it can
    | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` | Optional. OpenRouter, tried last | a model ID ending in `:free` |
    | `DAILY_LIMIT_GUEST`, `DAILY_LIMIT_USER` | Optional. AI requests per day for visitors and logged-in users (needs `supabase/usage.sql`) | `5`, `20` |
    | `ALLOWED_ORIGINS` | Comma-separated list of allowed frontend origins (CORS) | `https://your-app.vercel.app,http://localhost:3000` |
+   | `SENTRY_DSN` | Optional. Sends backend errors to [Sentry](https://sentry.io) (see below) | from Sentry → Project Settings → Client Keys |
 
 4. Deploy the service. Your backend URL will be something like `https://your-backend.onrender.com`.
+
+### Error reports (optional, Sentry)
+
+Set `SENTRY_DSN` on the backend (in `backend/.env` locally, and in the Vercel backend project's environment variables) to get an email and a stack trace when something breaks. Leave it empty and nothing is sent. The free Sentry plan is enough.
+
+`backend/app/monitoring.py` sends errors only, with no personal data:
+
+- Only `logger.error` and unexpected crashes are reported. Expected answers (wrong file, daily limit, every AI model busy) are not.
+- The SDK's own collection is turned off: user info, cookies, headers, query strings, request and response bodies (the resume file), AI prompts and answers, and the variables inside functions.
+- Before anything is sent, the request and user are removed, exception messages are dropped (only the error type and the place in the code are kept), and log messages have emails, file names and keys masked and are cut to 160 characters.
+- There is no performance tracing, profiling or log upload.
+
+`backend/tests/test_monitoring.py` uploads a resume with an email and a CV line, makes the AI fail, and checks that none of it is in what would be sent.
 
 ### Frontend (Vercel)
 

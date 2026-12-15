@@ -58,6 +58,9 @@ def _int(name: str, default: int) -> int:
 DAILY_LIMIT_GUEST = _int("DAILY_LIMIT_GUEST", 5)
 DAILY_LIMIT_USER = _int("DAILY_LIMIT_USER", 20)
 
+# Error reports (optional): the DSN of a Sentry project. Empty = nothing is sent.
+SENTRY_DSN: str | None = _clean(os.getenv("SENTRY_DSN"))
+
 MAX_FILE_SIZE_MB = 5
 MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024
 
