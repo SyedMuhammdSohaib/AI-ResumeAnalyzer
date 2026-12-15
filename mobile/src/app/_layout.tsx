@@ -11,19 +11,13 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { initSentry, withSentry } from "@/lib/monitoring";
 import { ResumeProvider } from "@/lib/resume";
 import { colors, fonts } from "@/lib/theme";
-
-// Crash reports, only when EXPO_PUBLIC_SENTRY_DSN is set. Started before anything renders.
-initSentry();
 
 // Keep the splash screen up until the fonts and the saved login are ready.
 void SplashScreen.preventAutoHideAsync();
 
-export default withSentry(RootLayout);
-
-function RootLayout() {
+export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
