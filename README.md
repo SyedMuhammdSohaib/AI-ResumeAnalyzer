@@ -42,7 +42,7 @@ resume-analyzer/
 ├── backend/     # FastAPI server + LangChain logic
 ├── frontend/    # Next.js user interface
 ├── mobile/      # Expo (React Native) Android app
-├── supabase/    # SQL for history, usage limits and settings, plus their checks
+├── supabase/    # SQL for history, usage limits, settings, feedback and keep-alive, plus their checks
 └── README.md
 ```
 
@@ -352,6 +352,7 @@ Sign up and log in are off until these steps are done; the site works normally w
 4. **Google login:** in Google Cloud Console create an OAuth client (type "Web application") with the authorized redirect URI `https://<your-project>.supabase.co/auth/v1/callback`. Then in Supabase **Authentication → Providers → Google**, turn it on and paste the client ID and secret.
 5. **History on every device:** open **SQL Editor → New query**, paste the contents of [`supabase/history.sql`](supabase/history.sql) and click **Run**. It creates the `history` table with row-level security, so each user can only read and delete their own results. Until this runs, logged-in users' history is kept in their browser and the History page says the table is missing.
 6. **Email sign up:** Supabase sends a confirmation email by default. Its built-in email service is rate-limited and meant for testing, so set up a custom SMTP provider under **Authentication → Emails** before real users sign up. If you turn off "Confirm email", new users are logged in straight after sign up.
+7. **Keep the free project awake (optional):** Supabase pauses free projects after 7 days without activity (restore one from its dashboard). To avoid that, run [`supabase/keep_alive.sql`](supabase/keep_alive.sql) once, then add the repository secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` (the public anon/publishable key, never the service role key) under **Settings → Secrets and variables → Actions**. The **Keep Supabase awake** workflow then calls a tiny database function every 3 days; run it once from the Actions tab to check it. GitHub turns off scheduled workflows after 60 days without commits, and emails you before it does.
 
 **Staying on Groq's free tier:** free limits are counted per model, per minute and per day, and are shared by everyone using the app. Three things stretch them:
 

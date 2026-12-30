@@ -1,0 +1,54 @@
+# Keeps the free Supabase project awake. Supabase pauses free projects after 7 days without
+# activity, so this calls a tiny database function (supabase/keep_alive.sql) every 3 days.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL       https://<project-id>.supabase.co
+#   SUPABASE_ANON_KEY  the public anon / publishable key (the one the website uses),
+#                      never the service_role key
+# Test it from the Actions tab -> "Keep Supabase awake" -> Run workflow.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: Ping the database
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call keep_alive()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Add the SUPABASE_URL and SUPABASE_ANON_KEY repository secrets."
+            exit 1
+          fi
+          auth=()
+          # Old-style keys are JWTs and also go in Authorization; new publishable keys don't.
+          case "$SUPABASE_ANON_KEY" in eyJ*) auth=(-H "Authorization: Bearer $SUPABASE_ANON_KEY");; esac
+          for attempt in 1 2 3; do
+            status=$(curl -sS -o response.txt -w '%{http_code}' --max-time 60 \
+              -X POST "${SUPABASE_URL%/}/rest/v1/rpc/keep_alive" \
+              -H "apikey: $SUPABASE_ANON_KEY" "${auth[@]}" \
+              -H "Content-Type: application/json" -d '{}') || status=000
+            if [ "$status" = 200 ]; then
+              echo "Supabase is awake: $(cat response.txt)"
+              exit 0
+            fi
+            echo "Attempt $attempt: HTTP $status $(head -c 300 response.txt 2>/dev/null)"
+            sleep 30
+          done
+          case "$status" in
+            404) echo "::error::keep_alive() not found. Run supabase/keep_alive.sql in the Supabase SQL Editor." ;;
+            401|403) echo "::error::Supabase refused the key. Check SUPABASE_ANON_KEY." ;;
+            540|503) echo "::error::The project looks paused. Restore it in the Supabase dashboard." ;;
+            *) echo "::error::Supabase did not answer (HTTP $status)." ;;
+          esac
+          exit 1
