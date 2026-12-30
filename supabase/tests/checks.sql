@@ -180,6 +180,18 @@ do $$ begin
   end if;
 end $$;
 
+-- keep_alive: anyone can call it, and it only returns the time.
+do $$ begin
+  if pg_temp.count_as('anon', null,
+       'select count(*) from (select public.keep_alive()) t') <> 1 then
+    raise exception 'anon cannot call keep_alive()';
+  end if;
+  if (select provolatile from pg_proc where proname = 'keep_alive') <> 's'
+     or (select prosecdef from pg_proc where proname = 'keep_alive') then
+    raise exception 'keep_alive() must be stable and security invoker';
+  end if;
+end $$;
+
 rollback;
 
 \o
